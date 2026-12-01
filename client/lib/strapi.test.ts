@@ -1,0 +1,129 @@
+import {describe, expect, it} from "vitest";
+
+import {calledUrl, mockFetch} from "@/test/fetch";
+
+import {
+  STRAPI_URL,
+  getEventBySlug,
+  getEvents,
+  getEventsForUser,
+  getUserByUsername,
+  mediaUrl,
+} from "./strapi";
+
+describe("STRAPI_URL", () => {
+  it("comes from NEXT_PUBLIC_STRAPI_URL", () => {
+    expect(STRAPI_URL).toBe("http://strapi.test");
+  });
+});
+
+describe("mediaUrl", () => {
+  const poster = {
+    url: "/uploads/original.jpg",
+    formats: {small: {url: "/uploads/small_original.jpg"}},
+  };
+
+  it("returns the requested size as an absolute URL", () => {
+    expect(mediaUrl(poster, "small")).toBe("http://strapi.test/uploads/small_original.jpg");
+  });
+
+  it("falls back to the original when the size doesn't exist", () => {
+    expect(mediaUrl(poster, "large")).toBe("http://strapi.test/uploads/original.jpg");
+  });
+
+  it("keeps absolute URLs (e.g. a cloud upload provider)", () => {
+    expect(mediaUrl({url: "https://cdn.example.com/a.jpg"})).toBe("https://cdn.example.com/a.jpg");
+  });
+
+  it("returns null when there is no media", () => {
+    expect(mediaUrl(null)).toBeNull();
+    expect(mediaUrl(undefined)).toBeNull();
+    expect(mediaUrl({formats: null})).toBeNull();
+  });
+});
+
+describe("getEvents", () => {
+  it("requests the card fields, uncached", async () => {
+    const fetchMock = mockFetch({data: [{id: 1, title: "Ciclo Eclipse"}]});
+
+    const events = await getEvents({limit: 8, sort: ["date:desc"]});
+
+    expect(events).toEqual([{id: 1, title: "Ciclo Eclipse"}]);
+    const url = calledUrl(fetchMock);
+
+    expect(url.startsWith("http://strapi.test/api/events?")).toBe(true);
+    expect(url).toContain("fields[0]=title");
+    expect(url).toContain("populate[poster][fields][0]=url");
+    expect(url).toContain("populate[categories][fields][0]=name");
+    expect(url).toContain("sort[0]=date:desc");
+    expect(url).toContain("pagination[pageSize]=8");
+    expect(fetchMock.mock.calls[0][1]).toEqual({cache: "no-store"});
+  });
+
+  it("throws on an error response", async () => {
+    mockFetch({error: {message: "boom"}}, 500);
+
+    await expect(getEvents()).rejects.toThrow(/500/);
+  });
+});
+
+describe("getEventBySlug", () => {
+  it("filters by slug and populates the detail relations", async () => {
+    const fetchMock = mockFetch({data: [{id: 5, slug: "el-circuito"}]});
+
+    expect(await getEventBySlug("el-circuito")).toEqual({id: 5, slug: "el-circuito"});
+    const url = calledUrl(fetchMock);
+
+    expect(url).toContain("filters[slug][$eq]=el-circuito");
+    expect(url).toContain("populate[organizer][fields][0]=username");
+    expect(url).toContain("populate[participants][fields][0]=username");
+  });
+
+  it("returns null for an unknown slug", async () => {
+    mockFetch({data: []});
+
+    expect(await getEventBySlug("nope")).toBeNull();
+  });
+});
+
+describe("getEventsForUser", () => {
+  it("matches events the user organized or took part in", async () => {
+    const fetchMock = mockFetch({data: []});
+
+    await getEventsForUser("pepe");
+    const url = calledUrl(fetchMock);
+
+    expect(url).toContain("filters[$or][0][organizer][username][$eq]=pepe");
+    expect(url).toContain("filters[$or][1][participants][username][$eq]=pepe");
+  });
+});
+
+describe("getUserByUsername", () => {
+  it("returns null when the user doesn't exist", async () => {
+    mockFetch([]);
+
+    expect(await getUserByUsername("nadie")).toBeNull();
+  });
+
+  it("keeps one entry per document, preferring the published one", async () => {
+    mockFetch([
+      {
+        id: 2,
+        username: "el_gato_bob",
+        categories: [
+          {id: 13, documentId: "arte", name: "Arte Plástico", publishedAt: null},
+          {id: 1, documentId: "arte", name: "Arte Plástico", publishedAt: "2023-08-01"},
+        ],
+        links: [
+          {id: 3, documentId: "ig", name: "instagram", url: "https://instagram.com/x"},
+          {id: 4, documentId: "ig", name: "instagram", url: "https://instagram.com/x"},
+        ],
+      },
+    ]);
+
+    const user = await getUserByUsername("el_gato_bob");
+
+    expect(user?.categories.map(({id}) => id)).toEqual([1]);
+    expect(user?.links).toHaveLength(1);
+  });
+});

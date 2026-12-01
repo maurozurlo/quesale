@@ -59,6 +59,18 @@ Other root scripts:
 
 The client renders data pages on request, so `next build` doesn't need Strapi running. New events show up without a rebuild.
 
+## Tests
+
+```sh
+npm test               # both suites
+npm run test:client    # Vitest, ~1 s
+npm run test:server    # Jest + supertest, ~15 s
+```
+
+- **`client/`: Vitest unit tests next to the code** (`*.test.ts`). They cover validators, Buenos Aires date formatting, markdown sanitizing, the Strapi query helpers and media URLs, the server-side Strapi client, and the save-profile server action. `fetch` and Clerk are mocked. Use `npm --prefix client run test:watch` while working.
+- **`server/tests/`: API tests that boot the real Strapi app.** They use a throwaway SQLite file in the system temp folder (`config/env/test/database.js`), never `.tmp/data.db`; the helper refuses to run against anything else. They cover the profile endpoints (creating, linking and validating profiles, token-only access) and the Public role lockdown, and check that emails are never exposed.
+- **Neither suite needs Strapi or Next running, or any real keys.**
+
 ## Auth
 
 Login is handled by [Clerk](https://dashboard.clerk.com): email, Google, Facebook, password resets and verification emails. Strapi keeps each user's public profile (username, avatar, categories, links), linked to the Clerk user by a private `clerkId`.

@@ -9,7 +9,8 @@
     "start": "node scripts/strapi.js start",
     "build": "node scripts/strapi.js build",
     "strapi": "node scripts/strapi.js",
-    "token:client": "node scripts/create-client-token.js"
+    "token:client": "node scripts/create-client-token.js",
+    "test": "jest --runInBand"
   },
   "dependencies": {
     "@strapi/plugin-users-permissions": "5.64.0",
@@ -30,5 +31,30 @@
     "node": ">=22.0.0 <=26.x.x",
     "npm": ">=6.0.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "supertest": "^7.3.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "<rootDir>/tests/**/*.test.js"
+    ],
+    "setupFiles": [
+      "<rootDir>/tests/helpers/env.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/.tmp/",
+      "<rootDir>/dist/",
+      "<rootDir>/.strapi/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/dist/",
+      "<rootDir>/.tmp/",
+      "<rootDir>/.strapi/"
+    ],
+    "testTimeout": 60000
+  }
 }

@@ -9,7 +9,10 @@
     "dev:client": "wait-on -t 180000 http-get://127.0.0.1:5000/_health && npm --prefix client run dev",
     "build": "npm --prefix server run build && npm --prefix client run build",
     "start": "concurrently -k -n server,client -c blue,green \"npm --prefix server run start\" \"wait-on -t 180000 http-get://127.0.0.1:5000/_health && npm --prefix client run start\"",
-    "lint": "npm --prefix client run lint"
+    "lint": "npm --prefix client run lint",
+    "test": "npm --prefix client test && npm --prefix server test",
+    "test:client": "npm --prefix client test",
+    "test:server": "npm --prefix server test"
   },
   "devDependencies": {
     "concurrently": "^10.0.7",
