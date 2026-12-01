@@ -1,0 +1,28 @@
+---
+import classNames from "classnames";
+import "./Card.scss";
+import Pill from "./atoms/Pill.astro";
+import { serverUrl } from "../constants/api";
+import { CategoryColors } from "../constants/user";
+import { formatDate } from "../helpers";
+import PillContainer from "./particles/PillContainer.astro";
+
+const { attributes, isSmall } = Astro.props;
+
+const { poster, title, location, date, categories = {}, slug } = attributes;
+
+const formattedDate = formatDate(new Date(date));
+
+const coverImage = serverUrl.concat(
+  poster?.data?.attributes?.formats?.small?.url
+);
+---
+
+<li class={classNames({ card: true, isSmall })}>
+  <img alt={title} src={coverImage} />
+
+  <div class="date">{formattedDate}</div>
+  <h3><a href={"/eventos".concat("/", slug)}>{title}</a></h3>
+  <div class="location">{location}</div>
+  <PillContainer categories={categories} />
+</li>
