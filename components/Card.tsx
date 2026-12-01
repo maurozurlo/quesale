@@ -1,15 +1,15 @@
-import {Typography, Space, Card, Tag} from "antd";
+import { Typography, Space, Card, Tag } from "antd";
 
-import {getRandomInt} from "../utils/math";
+import { getRandomInt } from "../utils/math";
 
-const {Text, Link} = Typography;
+const { Text, Link } = Typography;
 
 import Image from "next/image";
-import {StaticImageData} from "next/image";
+import { StaticImageData } from "next/image";
 
 import styles from "./Card.module.css";
 
-const {Meta} = Card;
+const { Meta } = Card;
 
 type Props = {
   coverImage?: StaticImageData;
@@ -20,14 +20,14 @@ type Props = {
 };
 
 const categories = [
-  {label: "Musica", color: "magenta"},
-  {label: "Poesia", color: "red"},
-  {label: "Teatro", color: "blue"},
-  {label: "Arte", color: "lime"},
-  {label: "Fotografia", color: "volcano"},
+  { label: "Musica", color: "magenta" },
+  { label: "Poesia", color: "red" },
+  { label: "Teatro", color: "blue" },
+  { label: "Arte", color: "lime" },
+  { label: "Fotografia", color: "volcano" },
 ];
 
-const CardComponent = ({coverImage, title, date, location, slug}: Props) => {
+const CardComponent = ({ coverImage, title, date, location, slug }: Props) => {
   // Shuffle array
   const shuffled = categories.sort(() => 0.5 - Math.random());
 
@@ -35,11 +35,11 @@ const CardComponent = ({coverImage, title, date, location, slug}: Props) => {
   const selected = shuffled.slice(0, getRandomInt(0, categories.length));
 
   return (
-    <Card cover={coverImage && <img alt={title} src={coverImage.src} />}>
+    <Card cover={coverImage && <Image alt={title} height={400} src={coverImage.src} width={400} />}>
       <div className={styles.additional}>
         <Text type="success">{date}</Text>
       </div>
-      <Typography.Title level={3} style={{margin: 0}}>
+      <Typography.Title level={3} style={{ margin: 0 }}>
         {title}
       </Typography.Title>
       <div className={styles.additional}>
