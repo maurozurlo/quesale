@@ -1,0 +1,31 @@
+import Link from "next/link";
+
+import EventList from "@/components/EventList";
+import {getEvents} from "@/lib/strapi";
+
+export default async function WelcomePage() {
+  const events = await getEvents({limit: 8, sort: ["date:desc"]});
+
+  return (
+    <div className="container is-primary-background">
+      <h1 className="is-size-2 has-text-weight-semibold">Bienvenidx!</h1>
+      <p className="my-2">
+        Nos pone re contentos que te sumes a disfrutar de la música, el teatro y un montón de
+        experiencias culturales únicas.
+        <br /> En Que Sale?, vas a encontrar una banda de eventos piolas que están por hacerse en la
+        zona, con artistas del under, hardcore gay antifascista.
+      </p>
+
+      <div>
+        <h4 className="is-size-4 has-text-weight-semibold">Eventos cerca tuyo</h4>
+        <EventList events={events} orientation="horizontal" />
+      </div>
+
+      <div className="container has-text-centered my-4">
+        <Link className="button is-primary is-medium" href="/">
+          Ver todos los eventos
+        </Link>
+      </div>
+    </div>
+  );
+}
