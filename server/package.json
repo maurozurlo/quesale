@@ -8,7 +8,8 @@
     "dev": "node scripts/strapi.js develop",
     "start": "node scripts/strapi.js start",
     "build": "node scripts/strapi.js build",
-    "strapi": "node scripts/strapi.js"
+    "strapi": "node scripts/strapi.js",
+    "token:client": "node scripts/create-client-token.js"
   },
   "dependencies": {
     "@strapi/plugin-users-permissions": "5.64.0",

@@ -16,7 +16,8 @@
       "type": "email",
       "minLength": 6,
       "configurable": false,
-      "required": true
+      "required": true,
+      "private": true
     },
     "provider": {
       "type": "string",
@@ -97,6 +98,12 @@
     },
     "fullname": {
       "type": "string"
+    },
+    "clerkId": {
+      "type": "string",
+      "unique": true,
+      "private": true,
+      "configurable": false
     }
   }
 }
