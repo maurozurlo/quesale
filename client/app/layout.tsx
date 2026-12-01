@@ -1,5 +1,8 @@
 import type {Metadata} from "next";
 
+import {ClerkProvider} from "@clerk/nextjs";
+import {esUY} from "@clerk/localizations";
+
 import "bulma/css/bulma.min.css";
 import "bulma-list/css/bulma-list.css";
 import "@/styles/globals.scss";
@@ -16,17 +19,26 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
     <html lang="es">
       <body>
-        <Navbar />
-        <section className="section">{children}</section>
+        <ClerkProvider
+          afterSignOutUrl="/"
+          appearance={{variables: {colorPrimary: "#4e1d11"}}}
+          localization={esUY}
+          signInUrl="/ingresar"
+          signUpFallbackRedirectUrl="/perfil"
+          signUpUrl="/registro"
+        >
+          <Navbar />
+          <section className="section">{children}</section>
 
-        <footer className="footer">
-          <div className="content has-text-centered">
-            <p>
-              <strong>Hecho con 🩸😓😢</strong> <br />
-              por <a href="https://maurozurlo.com">El Miauro</a>
-            </p>
-          </div>
-        </footer>
+          <footer className="footer">
+            <div className="content has-text-centered">
+              <p>
+                <strong>Hecho con 🩸😓😢</strong> <br />
+                por <a href="https://maurozurlo.com">El Miauro</a>
+              </p>
+            </div>
+          </footer>
+        </ClerkProvider>
       </body>
     </html>
   );

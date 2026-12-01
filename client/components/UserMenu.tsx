@@ -1,30 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
+import {useClerk} from "@clerk/nextjs";
 import classNames from "classnames";
 
 import {DEFAULT_AVATAR} from "@/constants/user";
 
-export type MenuUser = {username: string; avatarUrl?: string | null};
+export type MenuUser = {username: string | null; avatarUrl?: string | null};
 
-/** Avatar dropdown for a logged-in user. Not rendered until real auth exists. */
+/** Avatar dropdown for the signed-in user. */
 export default function UserMenu({user}: {user: MenuUser}) {
   const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const {openUserProfile, signOut} = useClerk();
+
+  // Close when clicking outside the menu.
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const onClick = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setIsOpen(false);
+    };
+
+    document.addEventListener("click", onClick);
+
+    return () => document.removeEventListener("click", onClick);
+  }, [isOpen]);
+
+  const close = () => setIsOpen(false);
 
   return (
-    <div className={classNames("dropdown is-right", {"is-active": isOpen})}>
+    <div ref={menuRef} className={classNames("dropdown is-right", {"is-active": isOpen})}>
       <div className="dropdown-trigger">
         <button
           aria-expanded={isOpen}
           aria-haspopup="true"
+          aria-label="Menú de usuario"
           className="button is-ghost px-0"
           type="button"
           onClick={() => setIsOpen((open) => !open)}
         >
           <figure className="image is-32x32">
             <img
-              alt={user.username}
+              alt={user.username ?? ""}
               className="is-rounded"
               src={user.avatarUrl ?? DEFAULT_AVATAR}
             />
@@ -33,14 +52,32 @@ export default function UserMenu({user}: {user: MenuUser}) {
       </div>
       <div className="dropdown-menu" role="menu">
         <div className="dropdown-content">
-          <Link className="dropdown-item" href={`/usuarios/${user.username}`}>
-            Perfil
+          {user.username && (
+            <Link className="dropdown-item" href={`/usuarios/${user.username}`} onClick={close}>
+              Ver mi perfil
+            </Link>
+          )}
+          <Link className="dropdown-item" href="/perfil" onClick={close}>
+            Editar perfil
           </Link>
+          <button
+            className="dropdown-item button is-white is-fullwidth is-justify-content-flex-start"
+            type="button"
+            onClick={() => {
+              close();
+              openUserProfile();
+            }}
+          >
+            Cuenta y seguridad
+          </button>
           <hr className="dropdown-divider" />
-          {/* TODO: wire to real logout once auth exists */}
-          <a className="dropdown-item" href="#">
-            Cerrar Sesion
-          </a>
+          <button
+            className="dropdown-item button is-white is-fullwidth is-justify-content-flex-start"
+            type="button"
+            onClick={() => signOut({redirectUrl: "/"})}
+          >
+            Cerrar sesión
+          </button>
         </div>
       </div>
     </div>

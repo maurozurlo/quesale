@@ -26,7 +26,13 @@ Env files (both gitignored):
 | File | Start from | Notes |
 |---|---|---|
 | `server/.env` | `server/.env.example` | Strapi secrets, port (default `5000`), SQLite path |
-| `client/.env.local` | `client/.env.example` | `NEXT_PUBLIC_STRAPI_URL`, where the client finds Strapi |
+| `client/.env.local` | `client/.env.example` | Strapi URL, Strapi API token, Clerk keys |
+
+Then create the API token the Next server uses to talk to Strapi. This writes `STRAPI_API_TOKEN` into `client/.env.local`; rerunning it rotates the token:
+
+```sh
+npm --prefix server run token:client
+```
 
 The SQLite database (`server/.tmp/data.db`) and uploaded media (`server/public/uploads/`) are not in git. Back them up yourself.
 
@@ -53,8 +59,19 @@ Other root scripts:
 
 The client renders data pages on request, so `next build` doesn't need Strapi running. New events show up without a rebuild.
 
+## Auth
+
+Login is handled by [Clerk](https://dashboard.clerk.com): email, Google, Facebook, password resets and verification emails. Strapi keeps each user's public profile (username, avatar, categories, links), linked to the Clerk user by a private `clerkId`.
+
+- **Sign-in:** the "Ingresar" button opens Clerk's modal. Full pages live at `/ingresar` and `/registro`.
+- **First sign-in:** the Next server creates the Strapi profile. An existing Strapi user with the same verified email is linked instead of duplicated.
+- **Editing:** `/perfil` edits your own profile. Saves go through a Next server action to Strapi's `PUT /api/profile`, which re-validates everything.
+- **Avatars:** uploads go browser → `/api/avatar` (Next, requires sign-in) → Strapi's upload.
+- **The Strapi API token** (`STRAPI_API_TOKEN`) only exists on the Next server and can only sync/update profiles and upload files.
+- **Public role lockdown:** on every boot, Strapi removes Strapi's own auth endpoints and anonymous uploads from the Public role (`server/src/index.js`). Emails are private fields.
+- **Before going live:** Clerk development keys use Clerk's shared Google/Facebook credentials. Production needs your own OAuth apps; Clerk's dashboard walks you through it.
+
 ## Notes
 
 - **Windows:** the Strapi scripts go through `server/scripts/strapi.js`. It uppercases a lowercase drive letter (`e:\` → `E:\`), which otherwise breaks Strapi's Vite admin build in VS Code terminals.
-- **Auth is not implemented yet.** The login modal and signup form are UI only. Signup logs to the console, and avatar uploads go to Strapi's public upload endpoint.
-- **Strapi Public role:** it can list users (`user.find`) and upload files. Lock these down before deploying anywhere.
+- **Strapi Public role:** it can still list users (`user.find`) because event pages show organizers and participants. Emails and `clerkId` are private and never returned.

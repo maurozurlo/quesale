@@ -175,3 +175,29 @@ export function mediaUrl(media: Media | undefined, size: MediaSize = "small"): s
 
   return /^https?:\/\//.test(url) ? url : `${STRAPI_URL}${url}`;
 }
+
+// ---------------------------------------------------------------------------
+// Options for the profile form
+// ---------------------------------------------------------------------------
+
+export type Option = {documentId: string; name: string};
+
+export async function getGenders(): Promise<Option[]> {
+  const {data} = await strapiGet<Collection<Option>>("/api/genders", {
+    fields: ["name"],
+    sort: ["id:asc"],
+    pagination: {pageSize: 100},
+  });
+
+  return data;
+}
+
+export async function getCategories(): Promise<Option[]> {
+  const {data} = await strapiGet<Collection<Option>>("/api/categories", {
+    fields: ["name"],
+    sort: ["name:asc"],
+    pagination: {pageSize: 100},
+  });
+
+  return data;
+}

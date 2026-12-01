@@ -3,22 +3,27 @@
 import {useEffect, useRef, useState} from "react";
 
 import {DEFAULT_AVATAR} from "@/constants/user";
-import {STRAPI_URL} from "@/lib/strapi";
 
 import "./ImageUploading.scss";
 
+type UploadedFile = {id: number; url: string};
+
 type Props = {
-  /** Called with the uploaded file's URL, or null when the upload fails. */
-  onUploaded: (url: string | null) => void;
+  /** Current avatar URL, shown until a new image is picked. */
+  initialUrl?: string | null;
+  /** Called after a successful upload with the new Strapi file. */
+  onUploaded: (file: UploadedFile) => void;
 };
 
 /**
- * Avatar picker that uploads straight to Strapi's `/api/upload` with a progress bar.
- * Relies on the Public role having upload permission (no auth yet).
+ * Avatar picker. Uploads through the Next.js `/api/avatar` route (which holds the Strapi
+ * token) with a progress bar. On failure the previous avatar is kept.
  */
-export default function ImageUploading({onUploaded}: Props) {
-  const [preview, setPreview] = useState<string>(DEFAULT_AVATAR);
+export default function ImageUploading({initialUrl, onUploaded}: Props) {
+  const savedUrl = initialUrl ?? DEFAULT_AVATAR;
+  const [preview, setPreview] = useState<string>(savedUrl);
   const [progress, setProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -29,12 +34,12 @@ export default function ImageUploading({onUploaded}: Props) {
     };
   }, [preview]);
 
-  const reset = (message: string) => {
-    setPreview(DEFAULT_AVATAR);
+  const fail = (message: string) => {
+    setPreview(savedUrl);
     setProgress(0);
+    setIsUploading(false);
     setError(message);
     if (inputRef.current) inputRef.current.value = "";
-    onUploaded(null);
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -44,14 +49,15 @@ export default function ImageUploading({onUploaded}: Props) {
 
     setError(null);
     setPreview(URL.createObjectURL(file));
+    setIsUploading(true);
 
     const formData = new FormData();
 
-    formData.append("files", file); // field name expected by Strapi
+    formData.append("file", file);
 
     const xhr = new XMLHttpRequest();
 
-    xhr.open("POST", `${STRAPI_URL}/api/upload`, true);
+    xhr.open("POST", "/api/avatar", true);
 
     xhr.upload.onprogress = (progressEvent) => {
       if (progressEvent.lengthComputable) {
@@ -60,17 +66,24 @@ export default function ImageUploading({onUploaded}: Props) {
     };
 
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        const [uploaded] = JSON.parse(xhr.responseText) as {url: string}[];
+      let body: (Partial<UploadedFile> & {error?: string}) | null = null;
 
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        // non-JSON error page
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300 && body?.id && body.url) {
         setProgress(0);
-        onUploaded(uploaded?.url ?? null);
+        setIsUploading(false);
+        onUploaded({id: body.id, url: body.url});
       } else {
-        reset("No se pudo subir la imagen");
+        fail(body?.error ?? "No se pudo subir la imagen");
       }
     };
 
-    xhr.onerror = () => reset("No se pudo subir la imagen");
+    xhr.onerror = () => fail("No se pudo subir la imagen");
 
     xhr.send(formData);
   };
@@ -81,13 +94,14 @@ export default function ImageUploading({onUploaded}: Props) {
       <input
         ref={inputRef}
         accept="image/*"
+        disabled={isUploading}
         id="imageInput"
         style={{display: "none"}}
         type="file"
         onChange={handleChange}
       />
       <label className="outline-button" htmlFor="imageInput">
-        Seleccionar Imagen
+        {isUploading ? "Subiendo…" : "Seleccionar Imagen"}
       </label>
       <div className="progress-bar mt-2">
         <div className="progress-bar-fill" style={{width: `${progress}%`}} />

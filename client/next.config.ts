@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   },
   // Don't generate AGENTS.md on `next dev`.
   agentRules: false,
+  async redirects() {
+    return [{source: "/signup", destination: "/perfil", permanent: false}];
+  },
 };
 
 export default nextConfig;
