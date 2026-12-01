@@ -1,34 +1,60 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Que sale?
 
-## Getting Started
+Cultural events in Buenos Aires. One repo, two apps:
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
+```
+client/   Next.js 16 (App Router) + Bulma/SCSS, the website
+server/   Strapi 5 (SQLite), the content API and admin panel
+legacy/   the old Astro site, kept for reference only (not installed or run)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Requirements
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+- Node 22–26 (`.nvmrc` pins 24)
+- npm
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+## Setup
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+```sh
+npm install
+```
 
-## Learn More
+The root install also installs `server/` and `client/`. Each keeps its own `node_modules`; there are no workspaces, because Next 16 uses React 19 and the Strapi admin panel uses React 18.
 
-To learn more about Next.js, take a look at the following resources:
+Env files (both gitignored):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| File | Start from | Notes |
+|---|---|---|
+| `server/.env` | `server/.env.example` | Strapi secrets, port (default `5000`), SQLite path |
+| `client/.env.local` | `client/.env.example` | `NEXT_PUBLIC_STRAPI_URL`, where the client finds Strapi |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+The SQLite database (`server/.tmp/data.db`) and uploaded media (`server/public/uploads/`) are not in git. Back them up yourself.
 
-## Deploy on Vercel
+## Run
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```sh
+npm run dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+This starts both apps with labeled output, and the client waits until Strapi is healthy.
+
+- Website: http://localhost:3000
+- Strapi admin: http://localhost:5000/admin
+- Strapi API: http://localhost:5000/api/events
+
+Other root scripts:
+
+| Script | What it does |
+|---|---|
+| `npm run dev:server` / `npm run dev:client` | run one app alone |
+| `npm run build` | build the Strapi admin panel and the Next app |
+| `npm start` | run both production builds |
+| `npm run lint` | lint the client |
+
+The client renders data pages on request, so `next build` doesn't need Strapi running. New events show up without a rebuild.
+
+## Notes
+
+- **Windows:** the Strapi scripts go through `server/scripts/strapi.js`. It uppercases a lowercase drive letter (`e:\` → `E:\`), which otherwise breaks Strapi's Vite admin build in VS Code terminals.
+- **Auth is not implemented yet.** The login modal and signup form are UI only. Signup logs to the console, and avatar uploads go to Strapi's public upload endpoint.
+- **Strapi Public role:** it can list users (`user.find`) and upload files. Lock these down before deploying anywhere.
