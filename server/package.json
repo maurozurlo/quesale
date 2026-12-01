@@ -1,0 +1,33 @@
+{
+  "name": "quesale-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Quesale Strapi backend",
+  "scripts": {
+    "develop": "node scripts/strapi.js develop",
+    "dev": "node scripts/strapi.js develop",
+    "start": "node scripts/strapi.js start",
+    "build": "node scripts/strapi.js build",
+    "strapi": "node scripts/strapi.js"
+  },
+  "dependencies": {
+    "@strapi/plugin-users-permissions": "5.64.0",
+    "@strapi/strapi": "5.64.0",
+    "better-sqlite3": "13.2.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-router-dom": "^6.0.0",
+    "styled-components": "^6.0.0"
+  },
+  "author": {
+    "name": "A Strapi developer"
+  },
+  "strapi": {
+    "uuid": "d600f537-434f-4df2-a530-f6a6edad14b6"
+  },
+  "engines": {
+    "node": ">=22.0.0 <=26.x.x",
+    "npm": ">=6.0.0"
+  },
+  "license": "MIT"
+}
