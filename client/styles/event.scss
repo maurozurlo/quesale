@@ -1,5 +1,11 @@
+// The left column: a 400px card, plus Bulma's column padding (0.75rem a side), which the
+// row's negative margins cancel so the card lines up with the container's edge.
 .floating-card {
-  max-width: 400px;
+  max-width: calc(400px + 1.5rem);
+
+  > .card {
+    height: 100%; // as tall as the right-hand column
+  }
 
   .event-poster {
     img {
@@ -90,10 +96,15 @@
   justify-content: space-between;
   gap: var(--spacing-4);
 
-  .primary-button {
+  // Bulma's `.notification a:not(.button):not(.dropdown-item)` paints links in the text
+  // colour and underlines them. This selector outranks it (0,4,1 against 0,3,1), whatever
+  // order the stylesheets load in.
+  &.notification a.primary-button:any-link {
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
+    color: var(--secondary-color-text);
+    text-decoration: none;
   }
 }
 

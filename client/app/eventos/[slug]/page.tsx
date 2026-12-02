@@ -92,7 +92,7 @@ export default async function EventPage({params}: Props) {
       )}
 
       {isOrganizer && (
-        <div className="notification is-light organizer-bar">
+        <div className="notification mb-1 px-0 is-light organizer-bar">
           <span>
             Organizás este evento.
             {pendingRequests > 0 && (
@@ -123,89 +123,91 @@ export default async function EventPage({params}: Props) {
       {requests && <LocationRequestList requests={requests} />}
 
       <div className="columns mb-5">
-        <div className="floating-card column card">
-          {coverImage && (
-            <div className="event-poster">
-              <img
-                alt={title}
-                className="center-block is-hidden-mobile"
-                src={coverImage}
-                title={title}
-                width="100%"
-              />
-            </div>
-          )}
-          <div className="details">
-            {eventDate && (
-              <div className="event-calendar">
-                <p className="month">{getMonth(eventDate)}</p>
-                <p className="day">{getDay(eventDate)}</p>
+        <div className="column floating-card">
+          <div className="card p-3">
+            {coverImage && (
+              <div className="event-poster">
+                <img
+                  alt={title}
+                  className="center-block is-hidden-mobile"
+                  src={coverImage}
+                  title={title}
+                  width="100%"
+                />
               </div>
             )}
-
-            <div className="event-details px-4">
-              {eventDate && <p className="date">{formatLongDate(eventDate)}</p>}
-
-              <ul className="detail-list">
-                {price !== null && price !== undefined && (
-                  <li>
-                    <Icon name="ticket" />
-                    <span className="has-text-weight-medium">Entrada</span>
-                    {Number(price) === 0 ? "Gratis" : priceFormat.format(price)}
-                  </li>
-                )}
-
-                {place && (
-                  <li>
-                    <Icon name="map" />
-                    <span>
-                      {location && !visible.hidden_location ? (
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
-                          rel="noopener noreferrer"
-                          target="_blank"
-                        >
-                          {location}
-                        </a>
-                      ) : (
-                        place
-                      )}
-                      {isHidden && location && <span className="has-text-grey"> (privada)</span>}
-                      {km !== null && (
-                        <span className="distance">
-                          {" "}
-                          · {formatDistance(km, Boolean(visible.hidden_location))}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                )}
-
-                {organizer && (
-                  <li>
-                    <Icon name="person" />
-                    <span className="has-text-weight-medium">Organizado por</span>
-                    <Link href={`/usuarios/${organizer.username}`}>{organizer.username}</Link>
-                  </li>
-                )}
-              </ul>
-
-              {isHidden && !isOrganizer && stateLoaded && (
-                <LocationRequest
-                  documentId={event.documentId}
-                  isOpen={isOpen}
-                  organizer={organizer?.username ?? null}
-                  status={userId ? (viewerState?.locationRequest?.status ?? null) : undefined}
-                />
+            <div className="details">
+              {eventDate && (
+                <div className="event-calendar">
+                  <p className="month">{getMonth(eventDate)}</p>
+                  <p className="day">{getDay(eventDate)}</p>
+                </div>
               )}
+
+              <div className="event-details px-4">
+                {eventDate && <p className="date">{formatLongDate(eventDate)}</p>}
+
+                <ul className="detail-list">
+                  {price !== null && price !== undefined && (
+                    <li>
+                      <Icon name="ticket" />
+                      <span className="has-text-weight-medium">Entrada</span>
+                      {Number(price) === 0 ? "Gratis" : priceFormat.format(price)}
+                    </li>
+                  )}
+
+                  {place && (
+                    <li>
+                      <Icon name="map" />
+                      <span>
+                        {location && !visible.hidden_location ? (
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                          >
+                            {location}
+                          </a>
+                        ) : (
+                          place
+                        )}
+                        {isHidden && location && <span className="has-text-grey"> (privada)</span>}
+                        {km !== null && (
+                          <span className="distance">
+                            {" "}
+                            · {formatDistance(km, Boolean(visible.hidden_location))}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  )}
+
+                  {organizer && (
+                    <li>
+                      <Icon name="person" />
+                      <span className="has-text-weight-medium">Organizado por</span>
+                      <Link href={`/usuarios/${organizer.username}`}>{organizer.username}</Link>
+                    </li>
+                  )}
+                </ul>
+
+                {isHidden && !isOrganizer && stateLoaded && (
+                  <LocationRequest
+                    documentId={event.documentId}
+                    isOpen={isOpen}
+                    organizer={organizer?.username ?? null}
+                    status={userId ? (viewerState?.locationRequest?.status ?? null) : undefined}
+                  />
+                )}
+              </div>
+            </div>
+            <div className="my-2">
+              <h6 className="title is-6 mb-2">Categorias</h6>
+              <PillContainer linked categories={categories} />
             </div>
           </div>
-          <div className="my-2">
-            <h6 className="title is-6 mb-2">Categorias</h6>
-            <PillContainer linked categories={categories} />
-          </div>
         </div>
-        <div className="column ml-4 py-0 event-side">
+        <div className="column event-side">
           <div className="card p-3 event-description">
             <h1 className="is-size-4 has-text-weight-semibold">{title}</h1>
             <div
