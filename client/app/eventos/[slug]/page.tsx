@@ -6,6 +6,7 @@ import {notFound} from "next/navigation";
 import "@/styles/event.scss";
 
 import AttendButton from "@/components/AttendButton";
+import AttendeeList from "@/components/AttendeeList";
 import {placeLabel} from "@/components/EventPlace";
 import LocationRequest from "@/components/LocationRequest";
 import LocationRequestList, {type RequestItem} from "@/components/LocationRequestList";
@@ -71,6 +72,16 @@ export default async function EventPage({params}: Props) {
   const requests =
     isOrganizer && isHidden && userId ? await loadLocationRequests(userId, event.documentId) : null;
   const pendingRequests = requests?.filter(({status}) => status === "pending").length ?? 0;
+  // The organizer always goes and always heads the list. Strapi's count also includes the
+  // people who didn't want their name shown (without saying who they are).
+  const attendees = [
+    ...(organizer ? [{...organizer, isOrganizer: true}] : []),
+    ...participants
+      .filter(({documentId}) => documentId !== organizer?.documentId)
+      .map((participant) => ({...participant, isOrganizer: false})),
+  ];
+  const goingCount = Math.max(event.goingCount ?? 0, attendees.length);
+  const unnamed = goingCount - attendees.length;
 
   return (
     <div className="container">
@@ -111,7 +122,7 @@ export default async function EventPage({params}: Props) {
 
       {requests && <LocationRequestList requests={requests} />}
 
-      <div className="columns">
+      <div className="columns mb-5">
         <div className="floating-card column card">
           {coverImage && (
             <div className="event-poster">
@@ -193,35 +204,39 @@ export default async function EventPage({params}: Props) {
             <h6 className="title is-6 mb-2">Categorias</h6>
             <PillContainer linked categories={categories} />
           </div>
-
-          <div className="mt-4 mb-2">
+        </div>
+        <div className="column ml-4 py-0 event-side">
+          <div className="card p-3 event-description">
+            <h1 className="is-size-4 has-text-weight-semibold">{title}</h1>
+            <div
+              className="content"
+              dangerouslySetInnerHTML={{__html: parseMarkdown(description)}}
+            />
+          </div>
+          <div className="card p-3 event-attendees">
             <h6 className="title is-6 mb-2">
               {isOver ? "Fueron" : "Van"}
-              {participants.length > 0 && ` (${participants.length})`}
+              {goingCount > 0 && ` (${goingCount})`}
             </h6>
             {canAttend && (
-              <AttendButton documentId={event.documentId} going={viewerState?.going ?? null} />
+              <AttendButton
+                announced={viewerState?.announced ?? false}
+                documentId={event.documentId}
+                going={viewerState?.going ?? null}
+              />
             )}
-            {participants.length > 0 ? (
-              <div className="content">
-                <ul>
-                  {participants.map((participant) => (
-                    <li key={participant.id}>
-                      <Link href={`/usuarios/${participant.username}`}>{participant.username}</Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            {goingCount > 0 ? (
+              <AttendeeList
+                attendees={attendees}
+                title={isOver ? "Fueron" : "Van"}
+                unnamed={unnamed}
+              />
             ) : (
               <p className="has-text-grey">
                 {isOver ? "Nadie se anotó." : "Todavía nadie dijo que va."}
               </p>
             )}
           </div>
-        </div>
-        <div className="column card ml-4">
-          <h1 className="is-size-4 has-text-weight-semibold">{title}</h1>
-          <div className="content" dangerouslySetInnerHTML={{__html: parseMarkdown(description)}} />
         </div>
       </div>
     </div>

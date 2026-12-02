@@ -48,7 +48,22 @@ describe("setGoing", () => {
     vi.mocked(setAttendance).mockResolvedValue({} as never);
 
     expect(await setGoing("ev1", true)).toEqual({ok: true});
-    expect(setAttendance).toHaveBeenCalledWith("user_1", "ev1", true);
+    expect(setAttendance).toHaveBeenCalledWith("user_1", "ev1", true, undefined);
+  });
+
+  it("passes on whether to show the name", async () => {
+    signedInAs("user_1");
+    vi.mocked(setAttendance).mockResolvedValue({} as never);
+
+    await setGoing("ev1", true, true);
+    await setGoing("ev1", true, false);
+    await setGoing("ev1", true, "yes" as never);
+
+    expect(vi.mocked(setAttendance).mock.calls.map((call) => call[3])).toEqual([
+      true,
+      false,
+      undefined,
+    ]);
   });
 
   it("explains why the event is closed", async () => {

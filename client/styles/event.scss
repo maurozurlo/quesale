@@ -67,6 +67,23 @@
   }
 }
 
+// The right-hand column: the description gets 80% of the height, the attendee list 20%.
+// A flex basis of 0 makes the 4 : 1 split exact; a card still grows past its share when its
+// content needs more room, so nothing gets cut off.
+.event-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+
+  .event-description {
+    flex: 4 1 0;
+  }
+
+  .event-attendees {
+    flex: 1 1 0;
+  }
+}
+
 .organizer-bar {
   display: flex;
   align-items: center;
@@ -90,6 +107,17 @@
   .attend-going {
     font-weight: 600;
     color: var(--primary-color);
+  }
+
+  &.is-asking {
+    padding: var(--spacing-3);
+    border-radius: var(--border-radius-md);
+    background: var(--primary-color-background);
+  }
+
+  .attend-actions {
+    display: flex;
+    gap: var(--spacing-2);
   }
 }
 

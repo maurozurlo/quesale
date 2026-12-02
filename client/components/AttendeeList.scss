@@ -1,0 +1,43 @@
+.attendee-list {
+  line-height: 1.8;
+
+  .tag {
+    vertical-align: middle;
+  }
+}
+
+// The full list. No padding on the <dialog> itself, so clicks on it are backdrop clicks.
+.attendee-dialog {
+  width: min(420px, 90vw);
+  max-height: 80vh;
+  padding: 0;
+  border: 0;
+  border-radius: var(--border-radius-md);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+
+  &::backdrop {
+    background: rgba(10, 10, 10, 0.6);
+  }
+
+  .attendee-dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-3);
+    max-height: 80vh;
+    padding: var(--spacing-5);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-4);
+  }
+
+  ul {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+  }
+}

@@ -8,8 +8,9 @@ const service = () => strapi.service('api::attendance.attendance');
 
 module.exports = {
   /**
-   * What the Clerk user sees and can do on an event: whether they're going, whether they
-   * organize it, their location request, and the address when they may see it.
+   * What the Clerk user sees and can do on an event: whether they're going (and announced
+   * it), whether they organize it, their location request, and the address when they may
+   * see it.
    * Query: ?clerkId=
    */
   async state(ctx) {
@@ -21,16 +22,20 @@ module.exports = {
   },
 
   /**
-   * Say you're going to an event, or that you're not going any more.
-   * Body: { clerkId, going }
+   * Say you're going to an event (and whether your name shows in the list), or that you're
+   * not going any more.
+   * Body: { clerkId, going, announce? }
    */
   async update(ctx) {
-    const { clerkId, going } = ctx.request.body ?? {};
+    const { clerkId, going, announce } = ctx.request.body ?? {};
 
     requireClerkId(clerkId);
     if (typeof going !== 'boolean') throw new errors.ValidationError('going must be true or false');
+    if (announce !== undefined && typeof announce !== 'boolean') {
+      throw new errors.ValidationError('announce must be true or false');
+    }
 
-    const state = await service().setGoing(clerkId, ctx.params.documentId, going);
+    const state = await service().setGoing(clerkId, ctx.params.documentId, going, announce);
 
     if (!state) return ctx.notFound('Event not found');
 

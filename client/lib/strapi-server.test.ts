@@ -230,6 +230,18 @@ describe("attendance", () => {
     expect(JSON.parse(String(init?.body))).toEqual({clerkId: "user_1", going: true});
   });
 
+  it("sends whether to show the name, when chosen", async () => {
+    const fetchMock = mockFetch({data: state});
+
+    await setAttendance("user_1", "ev1", true, true);
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+      clerkId: "user_1",
+      going: true,
+      announce: true,
+    });
+  });
+
   it("keeps Strapi's reason when attendance is closed", async () => {
     mockFetch(
       {

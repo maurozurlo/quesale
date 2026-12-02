@@ -202,7 +202,10 @@ export type {LocationRequestStatus};
 
 /** What the signed-in user sees and can do on an event. */
 export type ViewerState = {
+  /** Always true for the organizer. */
   going: boolean;
+  /** Their name shows in the list. Always true for the organizer. */
+  announced: boolean;
   isOrganizer: boolean;
   /** Their request for a hidden address, if they made one. */
   locationRequest: {documentId: string; status: LocationRequestStatus} | null;
@@ -232,10 +235,12 @@ export async function setAttendance(
   clerkId: string,
   documentId: string,
   going: boolean,
+  /** Show the name in the list. Left out: keep the current choice (new attendees: no). */
+  announce?: boolean,
 ): Promise<ViewerState> {
   const {data} = await strapiFetch<{data: ViewerState}>(
     `/api/attendance/events/${encodeURIComponent(documentId)}`,
-    {method: "PUT", ...json({clerkId, going})},
+    {method: "PUT", ...json({clerkId, going, announce})},
   );
 
   return data;

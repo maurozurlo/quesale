@@ -57,7 +57,13 @@ export type EventDetail = EventSummary & {
   description: string | null;
   price: number | null;
   organizer: UserSummary | null;
+  /** The people who said publicly that they're going (the organizer may be among them). */
   participants: UserSummary[];
+  /**
+   * Everyone going, counted once: the organizer, `participants`, and people who didn't
+   * announce it (Strapi never says who they are). Added by Strapi's public-attendance middleware.
+   */
+  goingCount?: number;
 };
 
 export type UserProfile = Entry & {

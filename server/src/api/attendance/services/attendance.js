@@ -31,28 +31,45 @@ module.exports = ({ strapi }) => {
       populate: { organizer: { fields: ['username'] } },
     });
 
-  /** `event` is the published row, as the public API serves it. */
-  const isParticipant = async (event, user) =>
-    (await strapi.db.query(EVENT).count({ where: { id: event.id, participants: { id: user.id } } })) > 0;
+  /**
+   * Whether the user is going, on the published row (as the public API serves it):
+   * `announced` in `participants` (public), or quietly in `hidden_participants` (private).
+   */
+  const attendanceOf = async (event, user) => {
+    const countIn = (relation) =>
+      strapi.db.query(EVENT).count({ where: { id: event.id, [relation]: { id: user.id } } });
+    const [announced, hidden] = await Promise.all([
+      countIn('participants'),
+      countIn('hidden_participants'),
+    ]);
+
+    return { announced: announced > 0, hidden: hidden > 0 };
+  };
 
   /**
-   * Add or remove the user on both the draft and the published row of the event.
+   * Put the user in `participants` ('public'), `hidden_participants` ('private') or neither
+   * (null), on both the draft and the published row of the event.
    *
-   * `participants` lives on the event, which has draft & publish. Going through the
-   * document service would mean updating the draft and republishing on every click: that
-   * also publishes any unpublished edits made in the admin panel, and recreates the
-   * published row. The draft has to carry the participant too, or the next publish (an
-   * organizer editing the event on the site, or the admin panel) would drop it.
+   * Both relations live on the event, which has draft & publish. Going through the document
+   * service would mean updating the draft and republishing on every click: that also
+   * publishes any unpublished edits made in the admin panel, and recreates the published
+   * row. The draft has to carry the attendance too, or the next publish (an organizer
+   * editing the event on the site, or the admin panel) would drop it.
    *
-   * Both operations are idempotent: connecting is an upsert on the join table.
+   * Idempotent: connecting is an upsert on the join table, and disconnecting someone who
+   * isn't there does nothing.
    */
-  const setParticipant = (documentId, userId, going) =>
+  const setAttendance = (documentId, userId, visibility) =>
     strapi.db.transaction(async () => {
       const rows = await strapi.db.query(EVENT).findMany({ where: { documentId }, select: ['id'] });
-      const change = going ? { connect: [{ id: userId }] } : { disconnect: [{ id: userId }] };
+      const user = [{ id: userId }];
+      const data = {
+        participants: visibility === 'public' ? { connect: user } : { disconnect: user },
+        hidden_participants: visibility === 'private' ? { connect: user } : { disconnect: user },
+      };
 
       for (const { id } of rows) {
-        await strapi.db.query(EVENT).update({ where: { id }, data: { participants: change } });
+        await strapi.db.query(EVENT).update({ where: { id }, data });
       }
     });
 
@@ -67,19 +84,21 @@ module.exports = ({ strapi }) => {
     Boolean(event.organizer) && event.organizer.documentId === user.documentId;
 
   /**
-   * What the user sees and can do on the event. `location` (the exact address) is only
-   * included for the organizer and for users whose location request was approved.
+   * What the user sees and can do on the event. The organizer always counts as going, and
+   * always appears in the list. `location` (the exact address) is only included for the
+   * organizer and for users whose location request was approved.
    */
   const viewerState = async (user, event) => {
-    const [going, request] = await Promise.all([
-      isParticipant(event, user),
+    const [attendance, request] = await Promise.all([
+      attendanceOf(event, user),
       findRequest(user, event.documentId),
     ]);
     const isOrganizer = isOrganizerOf(event, user);
     const seesAddress = isOrganizer || request?.status === 'approved';
 
     return {
-      going,
+      going: isOrganizer || attendance.announced || attendance.hidden,
+      announced: isOrganizer || attendance.announced,
       isOrganizer,
       locationRequest: request ? { documentId: request.documentId, status: request.status } : null,
       location: seesAddress
@@ -106,22 +125,36 @@ module.exports = ({ strapi }) => {
     },
 
     /**
-     * Join or leave the event's participants. Closed once the event has started or was
-     * canceled (both ways, so who went stays on record). Organizers don't join their own events.
+     * Join or leave the event, or change whether your name shows in the list.
+     *
+     * `announce`: true shows the user in the public participants; false keeps them out of
+     * it (they still count in `goingCount`). Left out, someone already going keeps their
+     * choice and someone new joins without announcing it.
+     *
+     * Closed once the event has started or was canceled (so who went stays on record).
+     * Organizers always count as going, so they can't join or leave their own events.
      */
-    async setGoing(clerkId, documentId, going) {
+    async setGoing(clerkId, documentId, going, announce) {
       const [user, event] = await load(clerkId, documentId);
 
       if (!user || !event) return null;
-      if (going && isOrganizerOf(event, user)) {
-        throw new errors.ForbiddenError('Organizers do not attend their own events');
+      if (isOrganizerOf(event, user)) {
+        throw new errors.ForbiddenError('Organizers always go to their own events');
       }
 
       const closed = closedError(event);
 
       if (closed) throw closed;
 
-      await setParticipant(documentId, user.id, going);
+      let visibility = null;
+
+      if (going) {
+        const announced = announce ?? (await attendanceOf(event, user)).announced;
+
+        visibility = announced ? 'public' : 'private';
+      }
+
+      await setAttendance(documentId, user.id, visibility);
 
       return viewerState(user, event);
     },

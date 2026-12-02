@@ -34,13 +34,23 @@ function failure(error: unknown, messages: Partial<Record<number, string>>): Act
 }
 
 /** "Voy" / "Ya no voy" for the signed-in user. Strapi checks the event is still open. */
-export async function setGoing(documentId: string, going: boolean): Promise<ActionResult> {
+export async function setGoing(
+  documentId: string,
+  going: boolean,
+  /** Show their name in the list. Left out: keep the current choice (new attendees: no). */
+  announce?: boolean,
+): Promise<ActionResult> {
   const {userId} = await auth();
 
   if (!userId) return {ok: false, message: "Tenés que ingresar para sumarte"};
 
   try {
-    await setAttendance(userId, String(documentId), going === true);
+    await setAttendance(
+      userId,
+      String(documentId),
+      going === true,
+      typeof announce === "boolean" ? announce : undefined,
+    );
 
     return {ok: true};
   } catch (error) {

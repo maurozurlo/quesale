@@ -532,6 +532,11 @@ export interface ApiEventEvent extends Struct.CollectionTypeSchema {
     date: Schema.Attribute.DateTime;
     description: Schema.Attribute.RichText;
     hidden_location: Schema.Attribute.Boolean;
+    hidden_participants: Schema.Attribute.Relation<
+      'manyToMany',
+      'plugin::users-permissions.user'
+    > &
+      Schema.Attribute.Private;
     latitude: Schema.Attribute.Float & Schema.Attribute.Private;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::event.event'> &
