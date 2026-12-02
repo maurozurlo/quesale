@@ -129,13 +129,18 @@ describe('PUT /api/attendance/events/:documentId', () => {
     const { clerkId, profile } = await createUser();
     const event = await createEvent(organizer);
 
-    expect((await viewer(clerkId, event.documentId)).body.data).toEqual({ going: false, isOrganizer: false });
+    expect((await viewer(clerkId, event.documentId)).body.data).toEqual({
+      going: false,
+      isOrganizer: false,
+      locationRequest: null,
+      location: null,
+    });
 
     for (let i = 0; i < 2; i++) {
       const res = await setGoing(clerkId, event.documentId, true);
 
       expect(res.status).toBe(200);
-      expect(res.body.data).toEqual({ going: true, isOrganizer: false });
+      expect(res.body.data).toMatchObject({ going: true, isOrganizer: false });
     }
 
     expect(await publicParticipants(event.documentId)).toEqual([profile.username]);
@@ -236,7 +241,7 @@ describe('PUT /api/attendance/events/:documentId', () => {
     const organizer = await createUser('organizer');
     const event = await createEvent(organizer);
 
-    expect((await viewer(organizer.clerkId, event.documentId)).body.data).toEqual({
+    expect((await viewer(organizer.clerkId, event.documentId)).body.data).toMatchObject({
       going: false,
       isOrganizer: true,
     });

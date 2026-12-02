@@ -1,6 +1,6 @@
 import "server-only";
 
-import type {EventRole, Media} from "./strapi";
+import type {EventRole, LocationRequestStatus, Media} from "./strapi";
 
 import {STRAPI_URL} from "./strapi";
 
@@ -198,10 +198,16 @@ export async function updateEvent(
 // Attendance
 // ---------------------------------------------------------------------------
 
+export type {LocationRequestStatus};
+
 /** What the signed-in user sees and can do on an event. */
 export type ViewerState = {
   going: boolean;
   isOrganizer: boolean;
+  /** Their request for a hidden address, if they made one. */
+  locationRequest: {documentId: string; status: LocationRequestStatus} | null;
+  /** The exact address: only for the organizer and approved requesters. */
+  location: {location: string | null; latitude: number | null; longitude: number | null} | null;
 };
 
 /** Null when the event isn't published or the Clerk user has no profile yet. */
@@ -230,6 +236,62 @@ export async function setAttendance(
   const {data} = await strapiFetch<{data: ViewerState}>(
     `/api/attendance/events/${encodeURIComponent(documentId)}`,
     {method: "PUT", ...json({clerkId, going})},
+  );
+
+  return data;
+}
+
+/** Ask the organizer of a hidden-address event for the address. */
+export async function requestLocation(clerkId: string, documentId: string): Promise<ViewerState> {
+  const {data} = await strapiFetch<{data: ViewerState}>(
+    `/api/attendance/events/${encodeURIComponent(documentId)}/location-request`,
+    {method: "POST", ...json({clerkId})},
+  );
+
+  return data;
+}
+
+/** Take back a pending location request. */
+export async function withdrawLocationRequest(
+  clerkId: string,
+  documentId: string,
+): Promise<ViewerState> {
+  const {data} = await strapiFetch<{data: ViewerState}>(
+    `/api/attendance/events/${encodeURIComponent(documentId)}/location-request?${new URLSearchParams({clerkId})}`,
+    {method: "DELETE"},
+  );
+
+  return data;
+}
+
+/** A request for a hidden address, as the event's organizer sees it. */
+export type LocationRequest = {
+  documentId: string;
+  status: LocationRequestStatus;
+  createdAt: string;
+  requester: {username: string; avatar: Media} | null;
+};
+
+/** Requests for one of the organizer's events, pending first. */
+export async function getLocationRequests(
+  clerkId: string,
+  documentId: string,
+): Promise<LocationRequest[]> {
+  const {data} = await strapiFetch<{data: LocationRequest[]}>(
+    `/api/organizer/events/${encodeURIComponent(documentId)}/location-requests?${new URLSearchParams({clerkId})}`,
+  );
+
+  return data;
+}
+
+export async function reviewLocationRequest(
+  clerkId: string,
+  requestDocumentId: string,
+  status: Exclude<LocationRequestStatus, "pending">,
+): Promise<LocationRequest> {
+  const {data} = await strapiFetch<{data: LocationRequest}>(
+    `/api/organizer/location-requests/${encodeURIComponent(requestDocumentId)}`,
+    {method: "PUT", ...json({clerkId, status})},
   );
 
   return data;

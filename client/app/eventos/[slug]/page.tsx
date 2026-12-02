@@ -7,6 +7,8 @@ import "@/styles/event.scss";
 
 import AttendButton from "@/components/AttendButton";
 import {placeLabel} from "@/components/EventPlace";
+import LocationRequest from "@/components/LocationRequest";
+import LocationRequestList, {type RequestItem} from "@/components/LocationRequestList";
 import Icon from "@/components/Icon";
 import PillContainer from "@/components/PillContainer";
 import {formatLongDate, getDay, getMonth, hasStarted} from "@/lib/date";
@@ -15,7 +17,7 @@ import {getUserLocation} from "@/lib/location";
 import {parseMarkdown} from "@/lib/markdown";
 import {getCurrentProfile} from "@/lib/profile";
 import {getEventBySlug, mediaUrl} from "@/lib/strapi";
-import {type ViewerState, getViewerState} from "@/lib/strapi-server";
+import {type ViewerState, getLocationRequests, getViewerState} from "@/lib/strapi-server";
 
 type Props = {params: Promise<{slug: string}>};
 
@@ -38,11 +40,15 @@ export default async function EventPage({params}: Props) {
     getUserLocation(),
     userId ? loadViewerState(userId, event.documentId) : null,
   ]);
+  // The organizer and approved requesters get the exact address of hidden-location events.
+  const visible = viewerState?.location
+    ? {...event, ...viewerState.location, hidden_location: false}
+    : event;
+  const {location} = visible;
   const {
     poster,
     title,
     slug,
-    location,
     hidden_location: isHidden,
     canceled,
     date,
@@ -54,12 +60,17 @@ export default async function EventPage({params}: Props) {
   } = event;
   const eventDate = date ? new Date(date) : null;
   const coverImage = mediaUrl(poster, "small");
-  const place = placeLabel(event);
-  const km = distanceTo(userLocation, event);
+  const place = placeLabel(visible);
+  const km = distanceTo(userLocation, visible);
   const isOrganizer = Boolean(viewer && organizer && viewer.documentId === organizer.documentId);
   const isOver = hasStarted(date);
+  const isOpen = !canceled && !isOver;
   // Signed in but the state couldn't load: show nothing rather than a button that may lie.
-  const canAttend = !isOrganizer && !canceled && !isOver && (!userId || viewerState !== null);
+  const stateLoaded = !userId || viewerState !== null;
+  const canAttend = !isOrganizer && isOpen && stateLoaded;
+  const requests =
+    isOrganizer && isHidden && userId ? await loadLocationRequests(userId, event.documentId) : null;
+  const pendingRequests = requests?.filter(({status}) => status === "pending").length ?? 0;
 
   return (
     <div className="container">
@@ -73,7 +84,18 @@ export default async function EventPage({params}: Props) {
         <div className="notification is-light organizer-bar">
           <span>
             Organizás este evento.
-            {location && event.latitude === null && (
+            {pendingRequests > 0 && (
+              <>
+                {" "}
+                <strong>
+                  {pendingRequests === 1
+                    ? "1 persona espera"
+                    : `${pendingRequests} personas esperan`}
+                </strong>{" "}
+                que le compartas la dirección.
+              </>
+            )}
+            {location && visible.latitude === null && (
               <>
                 {" "}
                 <strong>Ojo:</strong> no pudimos ubicar la dirección en el mapa, así que no aparece
@@ -86,6 +108,8 @@ export default async function EventPage({params}: Props) {
           </Link>
         </div>
       )}
+
+      {requests && <LocationRequestList requests={requests} />}
 
       <div className="columns">
         <div className="floating-card column card">
@@ -124,7 +148,7 @@ export default async function EventPage({params}: Props) {
                   <li>
                     <Icon name="map" />
                     <span>
-                      {location && !isHidden ? (
+                      {location && !visible.hidden_location ? (
                         <a
                           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
                           rel="noopener noreferrer"
@@ -135,8 +159,12 @@ export default async function EventPage({params}: Props) {
                       ) : (
                         place
                       )}
+                      {isHidden && location && <span className="has-text-grey"> (privada)</span>}
                       {km !== null && (
-                        <span className="distance"> · {formatDistance(km, Boolean(isHidden))}</span>
+                        <span className="distance">
+                          {" "}
+                          · {formatDistance(km, Boolean(visible.hidden_location))}
+                        </span>
                       )}
                     </span>
                   </li>
@@ -150,6 +178,15 @@ export default async function EventPage({params}: Props) {
                   </li>
                 )}
               </ul>
+
+              {isHidden && !isOrganizer && stateLoaded && (
+                <LocationRequest
+                  documentId={event.documentId}
+                  isOpen={isOpen}
+                  organizer={organizer?.username ?? null}
+                  status={userId ? (viewerState?.locationRequest?.status ?? null) : undefined}
+                />
+              )}
             </div>
           </div>
           <div className="my-2">
@@ -197,6 +234,27 @@ async function loadViewerState(clerkId: string, documentId: string): Promise<Vie
     return await getViewerState(clerkId, documentId);
   } catch (error) {
     console.error("Could not load the attendance state", error);
+
+    return null;
+  }
+}
+
+/** Who asked for the address, for the organizer. Null when Strapi couldn't answer. */
+async function loadLocationRequests(
+  clerkId: string,
+  documentId: string,
+): Promise<RequestItem[] | null> {
+  try {
+    const requests = await getLocationRequests(clerkId, documentId);
+
+    return requests.map(({documentId, status, requester}) => ({
+      documentId,
+      status,
+      username: requester?.username ?? null,
+      avatarUrl: mediaUrl(requester?.avatar ?? null, "thumbnail"),
+    }));
+  } catch (error) {
+    console.error("Could not load the location requests", error);
 
     return null;
   }

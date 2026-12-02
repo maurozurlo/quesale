@@ -5,6 +5,7 @@ const { errors } = require('@strapi/utils');
 const { findUserByClerkId } = require('../../../utils/users');
 
 const EVENT = 'api::event.event';
+const LOCATION_REQUEST = 'api::location-request.location-request';
 
 /** Why attendance can't change any more (in Spanish, for the visitor), or null when it can. */
 const closedReason = (event, now = Date.now()) => {
@@ -14,12 +15,19 @@ const closedReason = (event, now = Date.now()) => {
   return null;
 };
 
+const closedError = (event) => {
+  const reason = closedReason(event);
+
+  return reason ? new errors.ValidationError('Event is closed', { errors: { event: reason } }) : null;
+};
+
 module.exports = ({ strapi }) => {
+  /** The published event. The private address fields only leave here for the viewer state. */
   const findEvent = (documentId) =>
     strapi.documents(EVENT).findOne({
       documentId,
       status: 'published',
-      fields: ['date', 'canceled', 'hidden_location'],
+      fields: ['date', 'canceled', 'hidden_location', 'location', 'latitude', 'longitude'],
       populate: { organizer: { fields: ['username'] } },
     });
 
@@ -48,10 +56,41 @@ module.exports = ({ strapi }) => {
       }
     });
 
-  const viewerState = async (user, event) => ({
-    going: await isParticipant(event, user),
-    isOrganizer: Boolean(event.organizer) && event.organizer.documentId === user.documentId,
-  });
+  /** The user's request for the event's address, if they made one. */
+  const findRequest = (user, documentId) =>
+    strapi.documents(LOCATION_REQUEST).findFirst({
+      filters: { requester: { id: { $eq: user.id } }, event: { documentId: { $eq: documentId } } },
+      fields: ['status'],
+    });
+
+  const isOrganizerOf = (event, user) =>
+    Boolean(event.organizer) && event.organizer.documentId === user.documentId;
+
+  /**
+   * What the user sees and can do on the event. `location` (the exact address) is only
+   * included for the organizer and for users whose location request was approved.
+   */
+  const viewerState = async (user, event) => {
+    const [going, request] = await Promise.all([
+      isParticipant(event, user),
+      findRequest(user, event.documentId),
+    ]);
+    const isOrganizer = isOrganizerOf(event, user);
+    const seesAddress = isOrganizer || request?.status === 'approved';
+
+    return {
+      going,
+      isOrganizer,
+      locationRequest: request ? { documentId: request.documentId, status: request.status } : null,
+      location: seesAddress
+        ? {
+            location: event.location ?? null,
+            latitude: event.latitude ?? null,
+            longitude: event.longitude ?? null,
+          }
+        : null,
+    };
+  };
 
   const load = (clerkId, documentId) =>
     Promise.all([findUserByClerkId(strapi, clerkId), findEvent(documentId)]);
@@ -74,20 +113,63 @@ module.exports = ({ strapi }) => {
       const [user, event] = await load(clerkId, documentId);
 
       if (!user || !event) return null;
-
-      const state = await viewerState(user, event);
-
-      if (going && state.isOrganizer) {
+      if (going && isOrganizerOf(event, user)) {
         throw new errors.ForbiddenError('Organizers do not attend their own events');
       }
 
-      const closed = closedReason(event);
+      const closed = closedError(event);
 
-      if (closed) {
-        throw new errors.ValidationError('Attendance is closed', { errors: { event: closed } });
-      }
+      if (closed) throw closed;
 
       await setParticipant(documentId, user.id, going);
+
+      return viewerState(user, event);
+    },
+
+    /**
+     * Ask the organizer of a hidden-address event for the address. Asking again returns the
+     * existing request, whatever its status: someone who was turned down can't keep asking.
+     */
+    async requestLocation(clerkId, documentId) {
+      const [user, event] = await load(clerkId, documentId);
+
+      if (!user || !event) return null;
+      if (isOrganizerOf(event, user)) {
+        throw new errors.ForbiddenError('Organizers already know the address');
+      }
+      if (!event.hidden_location) {
+        throw new errors.ValidationError('The address is public', {
+          errors: { event: 'La dirección de este evento ya es pública' },
+        });
+      }
+
+      const closed = closedError(event);
+
+      if (closed) throw closed;
+
+      if (!(await findRequest(user, documentId))) {
+        await strapi.documents(LOCATION_REQUEST).create({
+          data: { status: 'pending', requester: user.documentId, event: documentId },
+        });
+      }
+
+      return viewerState(user, event);
+    },
+
+    /** Take back a request the organizer hasn't answered yet. */
+    async withdrawLocationRequest(clerkId, documentId) {
+      const [user, event] = await load(clerkId, documentId);
+
+      if (!user || !event) return null;
+
+      const request = await findRequest(user, documentId);
+
+      if (request && request.status !== 'pending') {
+        throw new errors.ValidationError('Only pending requests can be withdrawn', {
+          errors: { request: 'El organizador ya respondió tu pedido' },
+        });
+      }
+      if (request) await strapi.documents(LOCATION_REQUEST).delete({ documentId: request.documentId });
 
       return viewerState(user, event);
     },

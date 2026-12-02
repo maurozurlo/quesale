@@ -20,5 +20,15 @@ module.exports = {
       path: '/attendance/events/:documentId',
       handler: 'attendance.update',
     },
+    {
+      method: 'POST',
+      path: '/attendance/events/:documentId/location-request',
+      handler: 'attendance.requestLocation',
+    },
+    {
+      method: 'DELETE',
+      path: '/attendance/events/:documentId/location-request',
+      handler: 'attendance.withdrawLocationRequest',
+    },
   ],
 };

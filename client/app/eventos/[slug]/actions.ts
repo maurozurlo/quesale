@@ -2,32 +2,102 @@
 
 import {auth} from "@clerk/nextjs/server";
 
-import {StrapiError, setAttendance} from "@/lib/strapi-server";
+import type {LocationRequestStatus} from "@/lib/strapi";
 
-export type AttendanceResult = {ok: true; going: boolean} | {ok: false; message: string};
+import {
+  StrapiError,
+  requestLocation,
+  reviewLocationRequest,
+  setAttendance,
+  withdrawLocationRequest,
+} from "@/lib/strapi-server";
+
+export type ActionResult = {ok: true} | {ok: false; message: string};
+
+const GENERIC_ERROR = "No pudimos guardar tu respuesta. Probá de nuevo en un rato.";
+
+/**
+ * Turn a Strapi error into a message for the visitor. Strapi explains 400s in Spanish
+ * (e.g. "Este evento ya pasó"); the rest get `messages` or a generic one.
+ */
+function failure(error: unknown, messages: Partial<Record<number, string>>): ActionResult {
+  if (error instanceof StrapiError) {
+    const reason = error.status === 400 ? Object.values(error.fieldErrors)[0] : undefined;
+    const message = reason ?? messages[error.status];
+
+    if (message) return {ok: false, message};
+  }
+
+  console.error("Event action failed", error);
+
+  return {ok: false, message: GENERIC_ERROR};
+}
 
 /** "Voy" / "Ya no voy" for the signed-in user. Strapi checks the event is still open. */
-export async function setGoing(documentId: string, going: boolean): Promise<AttendanceResult> {
+export async function setGoing(documentId: string, going: boolean): Promise<ActionResult> {
   const {userId} = await auth();
 
   if (!userId) return {ok: false, message: "Tenés que ingresar para sumarte"};
 
   try {
-    const state = await setAttendance(userId, String(documentId), going === true);
+    await setAttendance(userId, String(documentId), going === true);
 
-    return {ok: true, going: state.going};
+    return {ok: true};
   } catch (error) {
-    if (error instanceof StrapiError) {
-      // "Este evento ya pasó" / "Este evento se suspendió"
-      if (error.status === 400 && error.fieldErrors.event) {
-        return {ok: false, message: error.fieldErrors.event};
-      }
-      if (error.status === 403) return {ok: false, message: "Organizás este evento"};
-      if (error.status === 404) return {ok: false, message: "No encontramos el evento"};
-    }
+    return failure(error, {403: "Organizás este evento", 404: "No encontramos el evento"});
+  }
+}
 
-    console.error("Saving attendance failed", error);
+/** Ask the organizer for a hidden address. */
+export async function askForLocation(documentId: string): Promise<ActionResult> {
+  const {userId} = await auth();
 
-    return {ok: false, message: "No pudimos guardar tu respuesta. Probá de nuevo en un rato."};
+  if (!userId) return {ok: false, message: "Tenés que ingresar para pedir la dirección"};
+
+  try {
+    await requestLocation(userId, String(documentId));
+
+    return {ok: true};
+  } catch (error) {
+    return failure(error, {403: "Organizás este evento", 404: "No encontramos el evento"});
+  }
+}
+
+/** Take back a pending request for a hidden address. */
+export async function cancelLocationRequest(documentId: string): Promise<ActionResult> {
+  const {userId} = await auth();
+
+  if (!userId) return {ok: false, message: "Tenés que ingresar para cancelar el pedido"};
+
+  try {
+    await withdrawLocationRequest(userId, String(documentId));
+
+    return {ok: true};
+  } catch (error) {
+    return failure(error, {404: "No encontramos el evento"});
+  }
+}
+
+/** The organizer approves or turns down a request for their event's address. */
+export async function reviewRequest(
+  requestDocumentId: string,
+  status: Exclude<LocationRequestStatus, "pending">,
+): Promise<ActionResult> {
+  const {userId} = await auth();
+
+  if (!userId) return {ok: false, message: "Tenés que ingresar para responder pedidos"};
+  if (status !== "approved" && status !== "rejected") {
+    return {ok: false, message: "Opción inválida"};
+  }
+
+  try {
+    await reviewLocationRequest(userId, String(requestDocumentId), status);
+
+    return {ok: true};
+  } catch (error) {
+    return failure(error, {
+      403: "Solo quien organiza el evento puede responder",
+      404: "Ese pedido ya no existe",
+    });
   }
 }

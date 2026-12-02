@@ -5,15 +5,19 @@ import {mockFetch} from "@/test/fetch";
 import {
   StrapiError,
   createEvent,
+  getLocationRequests,
   getOrganizerEvent,
   getViewerState,
+  requestLocation,
   reversePlace,
+  reviewLocationRequest,
   searchPlace,
   setAttendance,
   syncProfile,
   updateEvent,
   updateProfile,
   uploadFile,
+  withdrawLocationRequest,
 } from "./strapi-server";
 
 const profile = {id: 1, documentId: "abc", username: "pepe"};
@@ -242,5 +246,54 @@ describe("attendance", () => {
       status: 400,
       fieldErrors: {event: "Este evento ya pasó"},
     });
+  });
+});
+
+describe("location requests", () => {
+  it("asks for the address", async () => {
+    const fetchMock = mockFetch({data: {going: false}});
+
+    await requestLocation("user_1", "ev1");
+
+    const [url, init] = fetchMock.mock.calls[0];
+
+    expect(url).toBe("http://strapi.test/api/attendance/events/ev1/location-request");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({clerkId: "user_1"});
+  });
+
+  it("withdraws with the clerkId in the query", async () => {
+    const fetchMock = mockFetch({data: {going: false}});
+
+    await withdrawLocationRequest("user_1", "ev1");
+
+    const [url, init] = fetchMock.mock.calls[0];
+
+    expect(url).toBe(
+      "http://strapi.test/api/attendance/events/ev1/location-request?clerkId=user_1",
+    );
+    expect(init?.method).toBe("DELETE");
+  });
+
+  it("lists the requests for the organizer", async () => {
+    const requests = [{documentId: "r1", status: "pending", createdAt: "x", requester: null}];
+    const fetchMock = mockFetch({data: requests});
+
+    expect(await getLocationRequests("user_1", "ev1")).toEqual(requests);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://strapi.test/api/organizer/events/ev1/location-requests?clerkId=user_1",
+    );
+  });
+
+  it("sends the organizer's answer", async () => {
+    const fetchMock = mockFetch({data: {documentId: "r1", status: "approved"}});
+
+    await reviewLocationRequest("user_1", "r1", "approved");
+
+    const [url, init] = fetchMock.mock.calls[0];
+
+    expect(url).toBe("http://strapi.test/api/organizer/location-requests/r1");
+    expect(init?.method).toBe("PUT");
+    expect(JSON.parse(String(init?.body))).toEqual({clerkId: "user_1", status: "approved"});
   });
 });

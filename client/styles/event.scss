@@ -92,3 +92,41 @@
     color: var(--primary-color);
   }
 }
+
+.location-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-4);
+  margin-top: var(--spacing-2);
+  color: var(--soft-text);
+}
+
+.location-requests {
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-2) var(--spacing-4);
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    margin-left: auto;
+  }
+}

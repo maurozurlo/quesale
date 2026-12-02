@@ -5,11 +5,17 @@ const { errors } = require('@strapi/utils');
 const { findUserByClerkId } = require('../../../utils/users');
 
 const EVENT = 'api::event.event';
+const LOCATION_REQUEST = 'api::location-request.location-request';
 const CATEGORY = 'api::category.category';
 const FILE = 'plugin::upload.file';
 
 /** Users who said they organize events ("Organizo eventos" or "¡Las dos cosas!"). */
 const ORGANIZER_ROLES = ['organizer', 'both'];
+
+/** What an organizer can answer to a location request. */
+const REVIEW_STATUSES = ['approved', 'rejected'];
+/** Pending requests first: they're the ones waiting for an answer. */
+const REQUEST_ORDER = { pending: 0, approved: 1, rejected: 2 };
 
 const TITLE_MAX = 120;
 const LOCATION_MAX = 200;
@@ -46,6 +52,25 @@ const toEditableEvent = (event) => ({
     : null,
 });
 
+/** A location request as the organizer reviews it. */
+const toLocationRequest = (request) => ({
+  documentId: request.documentId,
+  status: request.status,
+  createdAt: request.createdAt,
+  requester: request.requester
+    ? {
+        username: request.requester.username,
+        avatar: request.requester.avatar
+          ? { url: request.requester.avatar.url, formats: request.requester.avatar.formats ?? null }
+          : null,
+      }
+    : null,
+});
+
+const REQUESTER_POPULATE = {
+  requester: { fields: ['username'], populate: { avatar: { fields: ['url', 'formats'] } } },
+};
+
 /** "¡Fiesta en el Galpón!" → "fiesta-en-el-galpon" */
 const slugify = (value) =>
   String(value ?? '')
@@ -61,6 +86,12 @@ const trimmed = (value) => (typeof value === 'string' ? value.trim() : '');
 
 module.exports = ({ strapi }) => {
   const findUser = (clerkId) => findUserByClerkId(strapi, clerkId);
+
+  const assertOrganizes = (event, user) => {
+    if (event.organizer?.documentId !== user.documentId) {
+      throw new errors.ForbiddenError('You do not organize this event');
+    }
+  };
 
   const findEvent = (documentId) =>
     strapi.documents(EVENT).findOne({ documentId, status: 'published', populate: POPULATE });
@@ -173,9 +204,7 @@ module.exports = ({ strapi }) => {
       const [user, event] = await Promise.all([findUser(clerkId), findEvent(documentId)]);
 
       if (!user || !event) return null;
-      if (event.organizer?.documentId !== user.documentId) {
-        throw new errors.ForbiddenError('You do not organize this event');
-      }
+      assertOrganizes(event, user);
 
       return toEditableEvent(event);
     },
@@ -203,15 +232,59 @@ module.exports = ({ strapi }) => {
       const [user, current] = await Promise.all([findUser(clerkId), findEvent(documentId)]);
 
       if (!user || !current) return null;
-      if (current.organizer?.documentId !== user.documentId) {
-        throw new errors.ForbiddenError('You do not organize this event');
-      }
+      assertOrganizes(current, user);
 
       const data = await parseInput(input, current);
 
       await strapi.documents(EVENT).update({ documentId, data, status: 'published' });
 
       return toEditableEvent(await findEvent(documentId));
+    },
+
+    /** Who asked for the address of one of the organizer's events, pending first. */
+    async locationRequests(clerkId, documentId) {
+      const [user, event] = await Promise.all([findUser(clerkId), findEvent(documentId)]);
+
+      if (!user || !event) return null;
+      assertOrganizes(event, user);
+
+      const requests = await strapi.documents(LOCATION_REQUEST).findMany({
+        filters: { event: { documentId: { $eq: documentId } } },
+        fields: ['status', 'createdAt'],
+        populate: REQUESTER_POPULATE,
+        sort: ['createdAt:asc'],
+      });
+
+      return requests
+        .map(toLocationRequest)
+        .sort((a, b) => REQUEST_ORDER[a.status] - REQUEST_ORDER[b.status]);
+    },
+
+    /** Approve or turn down a request for one of the organizer's events. Can be changed later. */
+    async reviewLocationRequest(clerkId, requestDocumentId, status) {
+      if (!REVIEW_STATUSES.includes(status)) {
+        throw new errors.ValidationError('Invalid status', { errors: { status: 'Opción inválida' } });
+      }
+
+      const [user, request] = await Promise.all([
+        findUser(clerkId),
+        strapi.documents(LOCATION_REQUEST).findOne({
+          documentId: requestDocumentId,
+          fields: ['status'],
+          populate: { event: { fields: ['title'], populate: { organizer: { fields: ['username'] } } } },
+        }),
+      ]);
+
+      if (!user || !request?.event) return null;
+      assertOrganizes(request.event, user);
+
+      return toLocationRequest(
+        await strapi.documents(LOCATION_REQUEST).update({
+          documentId: requestDocumentId,
+          data: { status },
+          populate: REQUESTER_POPULATE,
+        }),
+      );
     },
   };
 };

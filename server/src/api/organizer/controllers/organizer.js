@@ -45,4 +45,36 @@ module.exports = {
 
     ctx.body = { data: event };
   },
+
+  /**
+   * Location requests for one of the Clerk user's hidden-address events.
+   * Query: ?clerkId=
+   */
+  async locationRequests(ctx) {
+    const requests = await service().locationRequests(
+      requireClerkId(ctx.query?.clerkId),
+      ctx.params.documentId,
+    );
+
+    if (!requests) return ctx.notFound('Event not found');
+
+    ctx.body = { data: requests };
+  },
+
+  /**
+   * Approve or turn down a location request for one of the Clerk user's events.
+   * Body: { clerkId, status: 'approved' | 'rejected' }
+   */
+  async reviewLocationRequest(ctx) {
+    const { clerkId, status } = ctx.request.body ?? {};
+    const request = await service().reviewLocationRequest(
+      requireClerkId(clerkId),
+      ctx.params.documentId,
+      status,
+    );
+
+    if (!request) return ctx.notFound('Location request not found');
+
+    ctx.body = { data: request };
+  },
 };

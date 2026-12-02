@@ -8,8 +8,8 @@ const service = () => strapi.service('api::attendance.attendance');
 
 module.exports = {
   /**
-   * What the Clerk user sees and can do on an event: whether they're going, and whether
-   * they organize it.
+   * What the Clerk user sees and can do on an event: whether they're going, whether they
+   * organize it, their location request, and the address when they may see it.
    * Query: ?clerkId=
    */
   async state(ctx) {
@@ -31,6 +31,34 @@ module.exports = {
     if (typeof going !== 'boolean') throw new errors.ValidationError('going must be true or false');
 
     const state = await service().setGoing(clerkId, ctx.params.documentId, going);
+
+    if (!state) return ctx.notFound('Event not found');
+
+    ctx.body = { data: state };
+  },
+
+  /**
+   * Ask the organizer of a hidden-address event for the address.
+   * Body: { clerkId }
+   */
+  async requestLocation(ctx) {
+    const { clerkId } = ctx.request.body ?? {};
+    const state = await service().requestLocation(requireClerkId(clerkId), ctx.params.documentId);
+
+    if (!state) return ctx.notFound('Event not found');
+
+    ctx.body = { data: state };
+  },
+
+  /**
+   * Take back a pending location request.
+   * Query: ?clerkId=
+   */
+  async withdrawLocationRequest(ctx) {
+    const state = await service().withdrawLocationRequest(
+      requireClerkId(ctx.query?.clerkId),
+      ctx.params.documentId,
+    );
 
     if (!state) return ctx.notFound('Event not found');
 

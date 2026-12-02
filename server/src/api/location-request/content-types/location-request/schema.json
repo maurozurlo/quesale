@@ -4,30 +4,28 @@
   "info": {
     "singularName": "location-request",
     "pluralName": "location-requests",
-    "displayName": "location-request",
-    "description": ""
+    "displayName": "Location request",
+    "description": "Someone asking the organizer of a hidden-address event for the address. Reached through /api/attendance and /api/organizer only."
   },
   "options": {
-    "draftAndPublish": true
+    "draftAndPublish": false
   },
   "pluginOptions": {},
   "attributes": {
-    "approved": {
-      "type": "boolean"
+    "status": {
+      "type": "enumeration",
+      "enum": ["pending", "approved", "rejected"],
+      "default": "pending",
+      "required": true
     },
-    "request_user": {
+    "requester": {
       "type": "relation",
-      "relation": "oneToOne",
-      "target": "plugin::users-permissions.user"
-    },
-    "event_organizer": {
-      "type": "relation",
-      "relation": "oneToOne",
+      "relation": "manyToOne",
       "target": "plugin::users-permissions.user"
     },
     "event": {
       "type": "relation",
-      "relation": "oneToOne",
+      "relation": "manyToOne",
       "target": "api::event.event"
     }
   }

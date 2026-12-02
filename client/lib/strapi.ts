@@ -32,6 +32,9 @@ export type EventRole = "attendee" | "organizer" | "both";
 export const canOrganize = (role: EventRole | null | undefined) =>
   role === "organizer" || role === "both";
 
+/** A request for a hidden-address event's address, as the organizer answered it. */
+export type LocationRequestStatus = "pending" | "approved" | "rejected";
+
 export type EventSummary = Entry & {
   documentId: string;
   title: string;

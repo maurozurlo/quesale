@@ -22,5 +22,15 @@ module.exports = {
       path: '/organizer/events/:documentId',
       handler: 'organizer.update',
     },
+    {
+      method: 'GET',
+      path: '/organizer/events/:documentId/location-requests',
+      handler: 'organizer.locationRequests',
+    },
+    {
+      method: 'PUT',
+      path: '/organizer/location-requests/:documentId',
+      handler: 'organizer.reviewLocationRequest',
+    },
   ],
 };

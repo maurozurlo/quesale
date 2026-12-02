@@ -616,24 +616,19 @@ export interface ApiLocationRequestLocationRequest
   extends Struct.CollectionTypeSchema {
   collectionName: 'location_requests';
   info: {
-    description: '';
-    displayName: 'location-request';
+    description: 'Someone asking the organizer of a hidden-address event for the address. Reached through /api/attendance and /api/organizer only.';
+    displayName: 'Location request';
     pluralName: 'location-requests';
     singularName: 'location-request';
   };
   options: {
-    draftAndPublish: true;
+    draftAndPublish: false;
   };
   attributes: {
-    approved: Schema.Attribute.Boolean;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    event: Schema.Attribute.Relation<'oneToOne', 'api::event.event'>;
-    event_organizer: Schema.Attribute.Relation<
-      'oneToOne',
-      'plugin::users-permissions.user'
-    >;
+    event: Schema.Attribute.Relation<'manyToOne', 'api::event.event'>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -641,10 +636,13 @@ export interface ApiLocationRequestLocationRequest
     > &
       Schema.Attribute.Private;
     publishedAt: Schema.Attribute.DateTime;
-    request_user: Schema.Attribute.Relation<
-      'oneToOne',
+    requester: Schema.Attribute.Relation<
+      'manyToOne',
       'plugin::users-permissions.user'
     >;
+    status: Schema.Attribute.Enumeration<['pending', 'approved', 'rejected']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'pending'>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
