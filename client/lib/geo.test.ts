@@ -9,6 +9,7 @@ import {
   roundCoordinates,
   serializeUserLocation,
   sortByDistance,
+  withinKm,
 } from "./geo";
 
 const OBELISCO = {latitude: -34.6037, longitude: -58.3816};
@@ -103,5 +104,23 @@ describe("saved location", () => {
     expect(isValidCoordinates(PALERMO)).toBe(true);
     expect(isValidCoordinates({latitude: Number.NaN, longitude: 0})).toBe(false);
     expect(isValidCoordinates(null)).toBe(false);
+  });
+});
+
+describe("withinKm", () => {
+  const events = [
+    {name: "palermo", ...PALERMO}, // ≈ 4.8 km from the Obelisco
+    {name: "san telmo", ...SAN_TELMO}, // ≈ 1.5 km
+    {name: "sin mapa", latitude: null, longitude: null},
+  ];
+
+  it("keeps what's within the distance, in order", () => {
+    expect(withinKm(events, OBELISCO, 5).map((e) => e.name)).toEqual(["palermo", "san telmo"]);
+    expect(withinKm(events, OBELISCO, 3).map((e) => e.name)).toEqual(["san telmo"]);
+    expect(withinKm(events, OBELISCO, 1)).toEqual([]);
+  });
+
+  it("leaves out things without coordinates", () => {
+    expect(withinKm(events, OBELISCO, 10_000).map((e) => e.name)).not.toContain("sin mapa");
   });
 });

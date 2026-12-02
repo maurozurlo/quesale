@@ -14,6 +14,21 @@
   }
 }
 
+.home-toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.distance-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.75rem; // Bulma's .tabs.is-small
+  color: var(--soft-text);
+}
+
 .category-filter {
   margin-top: var(--spacing-4);
 }

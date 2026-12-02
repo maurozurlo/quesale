@@ -79,6 +79,11 @@ export function sortByDistance<T extends Locatable>(items: T[], from: Coordinate
     .map(({item}) => item);
 }
 
+/** Only the things at most `km` from `from`; things without coordinates are left out. */
+export function withinKm<T extends Locatable>(items: T[], from: Coordinates, km: number): T[] {
+  return items.filter((item) => (distanceTo(from, item) ?? Infinity) <= km);
+}
+
 export function serializeUserLocation(location: UserLocation): string {
   const {latitude, longitude} = roundCoordinates(location);
 
