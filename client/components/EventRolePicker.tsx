@@ -4,6 +4,8 @@ import classNames from "classnames";
 
 import type {EventRole} from "@/lib/strapi";
 
+import FieldErrors from "./FieldErrors";
+
 import "./EventRolePicker.scss";
 
 export const EVENT_ROLE_OPTIONS: {value: EventRole; title: string; hint: string}[] = [
@@ -15,10 +17,11 @@ export const EVENT_ROLE_OPTIONS: {value: EventRole; title: string; hint: string}
 type Props = {
   value: EventRole | "";
   onChange: (value: EventRole) => void;
+  errors?: string[];
 };
 
 /** "Yo… voy a eventos / organizo eventos / ¡las dos cosas!" */
-export default function EventRolePicker({value, onChange}: Props) {
+export default function EventRolePicker({value, onChange, errors = []}: Props) {
   return (
     <fieldset className="event-role-picker">
       <legend>Yo…</legend>
@@ -40,6 +43,7 @@ export default function EventRolePicker({value, onChange}: Props) {
           </label>
         ))}
       </div>
+      <FieldErrors errors={errors} />
     </fieldset>
   );
 }

@@ -1,3 +1,9 @@
+// Same inset as the role picker below it, so the title and "Yo…" line up. The padding sits on
+// the wrapper, not the h1, because em units on the h1 would scale with its larger font size.
+.profile-header {
+  padding: var(--spacing-2) var(--spacing-6) 0;
+}
+
 .form-container {
   display: flex;
   width: 100%;

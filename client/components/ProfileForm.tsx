@@ -106,12 +106,10 @@ export default function ProfileForm({initial, genders, categories}: Props) {
   return (
     <form noValidate onSubmit={handleSubmit}>
       <EventRolePicker
+        errors={errors.eventRole}
         value={values.eventRole}
         onChange={(eventRole) => set("eventRole", eventRole)}
       />
-      <div className="px-6">
-        <FieldErrors errors={errors.eventRole ?? []} />
-      </div>
 
       <div className="columns">
         <div className="column signup-image-container">

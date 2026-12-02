@@ -27,9 +27,11 @@ export default async function ProfilePage() {
 
   return (
     <div className="container is-primary-background">
-      <h1 className="is-size-3 has-text-weight-semibold">
-        {isNew ? "Completa tu perfil" : "Editá tu perfil"}
-      </h1>
+      <header className="profile-header">
+        <h1 className="is-size-3 has-text-weight-semibold">
+          {isNew ? "Completa tu perfil" : "Editá tu perfil"}
+        </h1>
+      </header>
       <ProfileForm
         categories={categories}
         genders={genders}

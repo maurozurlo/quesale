@@ -43,6 +43,7 @@ a {
   --secondary-color-text: white;
 
   --soft-text: rgba(0, 0, 0, 0.45);
+  --success-color: #3a7d44;
 
   --box-shadow: 0px 1px 9px 0px #0000001c;
   --border-radius-sm: 2px;
@@ -80,6 +81,28 @@ input[type="number"] {
   border-radius: var(--border-radius-sm) 0 0 var(--border-radius-sm);
   min-height: 32px;
   padding: var(--spacing-0) var(--spacing-2);
+}
+
+// Native checkboxes and radios in the brand brown instead of the browser's blue.
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--primary-color);
+}
+
+// Bulma's success green (#48c78e) is a pale mint that clashes with the brown and is hard to
+// read on white; this earthier green fits the palette and passes AA contrast.
+.has-text-success {
+  color: var(--success-color) !important;
+}
+
+// Bulma's link blue, in the brand brown. Links have no underline site-wide, so show one on
+// hover to make it clear these are clickable.
+.has-text-link {
+  color: var(--primary-color) !important;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 label {

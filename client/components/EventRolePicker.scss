@@ -1,12 +1,26 @@
+// The opening question of the profile form; the divider sets it apart from the fields below.
 .event-role-picker {
   border: 0;
-  padding: var(--spacing-4) var(--spacing-6) 0;
-  margin: 0;
+  border-bottom: 1px solid var(--primary-color-border);
+  padding: var(--spacing-5) var(--spacing-6) var(--spacing-6);
+  margin: 0 0 var(--spacing-5);
 
+  // Styled like the form's field labels rather than as a second heading. Floating it takes
+  // the legend out of the fieldset border, so it follows the padding like any other child.
   legend {
-    font-size: 1.5em;
+    float: left;
+    width: 100%;
+    padding: 0;
     font-weight: 600;
-    margin-bottom: var(--spacing-3);
+    margin-bottom: var(--spacing-2);
+
+    + * {
+      clear: both;
+    }
+  }
+
+  .has-text-danger {
+    margin-top: var(--spacing-2);
   }
 }
 
