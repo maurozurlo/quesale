@@ -6,8 +6,10 @@ import {
   StrapiError,
   createEvent,
   getOrganizerEvent,
+  getViewerState,
   reversePlace,
   searchPlace,
+  setAttendance,
   syncProfile,
   updateEvent,
   updateProfile,
@@ -191,5 +193,54 @@ describe("places", () => {
 
     mockFetch({error: {status: 500}}, 500);
     await expect(searchPlace("Palermo")).rejects.toThrow(StrapiError);
+  });
+});
+
+describe("attendance", () => {
+  const state = {going: true, isOrganizer: false};
+
+  it("reads the viewer state for the Clerk user", async () => {
+    const fetchMock = mockFetch({data: state});
+
+    expect(await getViewerState("user_1", "ev 1")).toEqual(state);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://strapi.test/api/attendance/events/ev%201?clerkId=user_1",
+    );
+  });
+
+  it("returns null for an unknown event or user", async () => {
+    mockFetch({error: {status: 404, message: "Event not found"}}, 404);
+
+    expect(await getViewerState("user_1", "ev1")).toBeNull();
+  });
+
+  it("saves the answer", async () => {
+    const fetchMock = mockFetch({data: state});
+
+    expect(await setAttendance("user_1", "ev1", true)).toEqual(state);
+
+    const [url, init] = fetchMock.mock.calls[0];
+
+    expect(url).toBe("http://strapi.test/api/attendance/events/ev1");
+    expect(init?.method).toBe("PUT");
+    expect(JSON.parse(String(init?.body))).toEqual({clerkId: "user_1", going: true});
+  });
+
+  it("keeps Strapi's reason when attendance is closed", async () => {
+    mockFetch(
+      {
+        error: {
+          status: 400,
+          message: "Attendance is closed",
+          details: {errors: {event: "Este evento ya pasó"}},
+        },
+      },
+      400,
+    );
+
+    await expect(setAttendance("user_1", "ev1", true)).rejects.toMatchObject({
+      status: 400,
+      fieldErrors: {event: "Este evento ya pasó"},
+    });
   });
 });

@@ -2,8 +2,9 @@
 
 const { errors } = require('@strapi/utils');
 
+const { findUserByClerkId } = require('../../../utils/users');
+
 const EVENT = 'api::event.event';
-const USER = 'plugin::users-permissions.user';
 const CATEGORY = 'api::category.category';
 const FILE = 'plugin::upload.file';
 
@@ -59,11 +60,7 @@ const slugify = (value) =>
 const trimmed = (value) => (typeof value === 'string' ? value.trim() : '');
 
 module.exports = ({ strapi }) => {
-  const findUser = (clerkId) =>
-    strapi.documents(USER).findFirst({
-      filters: { clerkId: { $eq: clerkId } },
-      fields: ['username', 'eventRole'],
-    });
+  const findUser = (clerkId) => findUserByClerkId(strapi, clerkId);
 
   const findEvent = (documentId) =>
     strapi.documents(EVENT).findOne({ documentId, status: 'published', populate: POPULATE });

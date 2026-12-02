@@ -41,18 +41,3 @@
     background: var(--primary-color-background);
   }
 }
-
-.link-button {
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  color: var(--primary-color);
-  text-decoration: underline;
-  font: inherit;
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-}

@@ -2,9 +2,9 @@
 
 /**
  * Create (or rotate) the API token the Next.js client uses to sync and update profiles,
- * manage organizers' events, look up places and upload images, and write it to
- * ../client/.env.local as STRAPI_API_TOKEN. The token is never printed.
- * Rerun it whenever PERMISSIONS changes.
+ * manage organizers' events, record attendance, look up places and upload images, and write
+ * it to ../client/.env.local as STRAPI_API_TOKEN. The token is never printed.
+ * Rerun it whenever client-token-permissions.js changes.
  *
  *   npm run token:client      (from server/, Strapi does not need to be running)
  */
@@ -13,16 +13,7 @@ const path = require('path');
 const { createStrapi, compileStrapi } = require('@strapi/strapi');
 
 const TOKEN_NAME = 'Next.js client';
-const PERMISSIONS = [
-  'api::profile.profile.sync',
-  'api::profile.profile.update',
-  'api::organizer.organizer.findOne',
-  'api::organizer.organizer.create',
-  'api::organizer.organizer.update',
-  'api::geo.geo.search',
-  'api::geo.geo.reverse',
-  'plugin::upload.content-api.upload',
-];
+const PERMISSIONS = require('./client-token-permissions');
 const ENV_FILE = path.resolve(__dirname, '..', '..', 'client', '.env.local');
 
 function writeEnv(key, value) {
@@ -48,7 +39,7 @@ async function main() {
     const { accessKey } = await tokens.create({
       name: TOKEN_NAME,
       description:
-        'Used by the Next.js server for Clerk profiles, organizer events, place lookups and uploads.',
+        'Used by the Next.js server for Clerk profiles, organizer events, attendance, place lookups and uploads.',
       type: 'custom',
       permissions: PERMISSIONS,
       lifespan: null,

@@ -508,38 +508,6 @@ export interface ApiCategoryCategory extends Struct.CollectionTypeSchema {
   };
 }
 
-export interface ApiEventAttendEventAttend extends Struct.CollectionTypeSchema {
-  collectionName: 'event_attends';
-  info: {
-    displayName: 'event-attend';
-    pluralName: 'event-attends';
-    singularName: 'event-attend';
-  };
-  options: {
-    draftAndPublish: true;
-  };
-  attributes: {
-    attendants: Schema.Attribute.Relation<
-      'oneToMany',
-      'plugin::users-permissions.user'
-    >;
-    createdAt: Schema.Attribute.DateTime;
-    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
-      Schema.Attribute.Private;
-    event: Schema.Attribute.Relation<'oneToOne', 'api::event.event'>;
-    locale: Schema.Attribute.String & Schema.Attribute.Private;
-    localizations: Schema.Attribute.Relation<
-      'oneToMany',
-      'api::event-attend.event-attend'
-    > &
-      Schema.Attribute.Private;
-    publishedAt: Schema.Attribute.DateTime;
-    updatedAt: Schema.Attribute.DateTime;
-    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
-      Schema.Attribute.Private;
-  };
-}
-
 export interface ApiEventEvent extends Struct.CollectionTypeSchema {
   collectionName: 'events';
   info: {
@@ -571,11 +539,11 @@ export interface ApiEventEvent extends Struct.CollectionTypeSchema {
     location: Schema.Attribute.String & Schema.Attribute.Private;
     longitude: Schema.Attribute.Float & Schema.Attribute.Private;
     organizer: Schema.Attribute.Relation<
-      'oneToOne',
+      'manyToOne',
       'plugin::users-permissions.user'
     >;
     participants: Schema.Attribute.Relation<
-      'oneToMany',
+      'manyToMany',
       'plugin::users-permissions.user'
     >;
     poster: Schema.Attribute.Media<'images' | 'files' | 'videos' | 'audios'>;
@@ -1233,7 +1201,6 @@ declare module '@strapi/strapi' {
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
       'api::category.category': ApiCategoryCategory;
-      'api::event-attend.event-attend': ApiEventAttendEventAttend;
       'api::event.event': ApiEventEvent;
       'api::gender.gender': ApiGenderGender;
       'api::link.link': ApiLinkLink;

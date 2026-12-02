@@ -46,12 +46,12 @@ describe('Public role lockdown (src/index.js)', () => {
     expect(await publicActions(app)).not.toContain('plugin::upload.content-api.upload');
   });
 
-  it('keeps the token-only endpoints, attendance and location requests closed', async () => {
+  it('keeps the token-only endpoints and location requests closed', async () => {
     const tokenOnly = [
       'api::profile.profile.update',
       'api::organizer.organizer.create',
+      'api::attendance.attendance.update',
       'api::geo.geo.search',
-      'api::event-attend.event-attend.find',
       'api::location-request.location-request.find',
     ];
 

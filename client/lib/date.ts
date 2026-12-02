@@ -119,3 +119,12 @@ export function startOfTodayInBuenosAires(now = new Date()): string {
 
   return fromDateTimeLocal(`${year}-${pad(month + 1)}-${pad(day)}T00:00`)!;
 }
+
+/** Whether an event's start time has passed. Events without a date never start. */
+export function hasStarted(date: string | Date | null | undefined, now = new Date()): boolean {
+  if (!date) return false;
+
+  const time = new Date(date).getTime();
+
+  return !Number.isNaN(time) && time < now.getTime();
+}

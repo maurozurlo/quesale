@@ -79,3 +79,16 @@
     flex-shrink: 0;
   }
 }
+
+.attend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-4);
+  margin-bottom: var(--spacing-4);
+
+  .attend-going {
+    font-weight: 600;
+    color: var(--primary-color);
+  }
+}

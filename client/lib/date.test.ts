@@ -6,6 +6,7 @@ import {
   fromDateTimeLocal,
   getDay,
   getMonth,
+  hasStarted,
   startOfTodayInBuenosAires,
   toDateTimeLocal,
 } from "./date";
@@ -85,5 +86,19 @@ describe("startOfTodayInBuenosAires", () => {
     expect(startOfTodayInBuenosAires(new Date("2023-07-20T01:30:00.000Z"))).toBe(
       "2023-07-19T03:00:00.000Z",
     );
+  });
+});
+
+describe("hasStarted", () => {
+  const now = new Date("2030-07-20T00:00:00.000Z");
+
+  it("compares the event's start with now", () => {
+    expect(hasStarted("2030-07-19T23:59:00.000Z", now)).toBe(true);
+    expect(hasStarted("2030-07-20T00:01:00.000Z", now)).toBe(false);
+  });
+
+  it("treats a missing or invalid date as not started", () => {
+    expect(hasStarted(null, now)).toBe(false);
+    expect(hasStarted("not a date", now)).toBe(false);
   });
 });

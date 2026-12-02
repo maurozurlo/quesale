@@ -5,9 +5,9 @@ import type {EventRole, Media} from "./strapi";
 import {STRAPI_URL} from "./strapi";
 
 /**
- * Calls to Strapi that need the server-side API token (profiles, organizers' events, place
- * lookups, uploads). Never import this from client components: the token must stay on the
- * server.
+ * Calls to Strapi that need the server-side API token (profiles, organizers' events,
+ * attendance, place lookups, uploads). Never import this from client components: the token
+ * must stay on the server.
  */
 
 export type Profile = {
@@ -192,6 +192,47 @@ export async function updateEvent(
   );
 
   return event;
+}
+
+// ---------------------------------------------------------------------------
+// Attendance
+// ---------------------------------------------------------------------------
+
+/** What the signed-in user sees and can do on an event. */
+export type ViewerState = {
+  going: boolean;
+  isOrganizer: boolean;
+};
+
+/** Null when the event isn't published or the Clerk user has no profile yet. */
+export async function getViewerState(
+  clerkId: string,
+  documentId: string,
+): Promise<ViewerState | null> {
+  try {
+    const {data} = await strapiFetch<{data: ViewerState}>(
+      `/api/attendance/events/${encodeURIComponent(documentId)}?${new URLSearchParams({clerkId})}`,
+    );
+
+    return data;
+  } catch (error) {
+    if (error instanceof StrapiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** Join (`going`) or leave the event's participants. */
+export async function setAttendance(
+  clerkId: string,
+  documentId: string,
+  going: boolean,
+): Promise<ViewerState> {
+  const {data} = await strapiFetch<{data: ViewerState}>(
+    `/api/attendance/events/${encodeURIComponent(documentId)}`,
+    {method: "PUT", ...json({clerkId, going})},
+  );
+
+  return data;
 }
 
 // ---------------------------------------------------------------------------

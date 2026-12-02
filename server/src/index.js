@@ -9,9 +9,9 @@ const { geocodeOnSave } = require('./api/event/location');
  *
  * - Users sign in with Clerk (in the Next.js client), so Strapi's own auth endpoints are
  *   unused, and uploads go through the client's API token instead of being open to anyone.
- * - The profile, organizer and geo endpoints trust the `clerkId` they are sent, so only the
- *   Next.js server (with its API token) may call them.
- * - Attendance and location requests say who goes where, and would leak the address of
+ * - The profile, organizer, attendance and geo endpoints trust the `clerkId` they are sent,
+ *   so only the Next.js server (with its API token) may call them.
+ * - Location requests say who wants to go where, and would leak the address of
  *   hidden-location events through `populate`.
  */
 const PUBLIC_DENIED_PREFIXES = [
@@ -19,8 +19,8 @@ const PUBLIC_DENIED_PREFIXES = [
   'plugin::upload.',
   'api::profile.',
   'api::organizer.',
+  'api::attendance.',
   'api::geo.',
-  'api::event-attend.',
   'api::location-request.',
 ];
 

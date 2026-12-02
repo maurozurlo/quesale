@@ -1,5 +1,7 @@
 const crypto = require('crypto');
 
+const CLIENT_TOKEN_PERMISSIONS = require('../../scripts/client-token-permissions');
+
 const USER = 'plugin::users-permissions.user';
 const ROLE = 'plugin::users-permissions.role';
 const PERMISSION = 'plugin::users-permissions.permission';
@@ -9,19 +11,7 @@ async function createApiToken(app, { type = 'custom', permissions } = {}) {
   const { accessKey } = await app.service('admin::api-token-content-api').create({
     name: `test-${crypto.randomUUID()}`,
     type,
-    permissions:
-      type === 'custom'
-        ? permissions ?? [
-            'api::profile.profile.sync',
-            'api::profile.profile.update',
-            'api::organizer.organizer.findOne',
-            'api::organizer.organizer.create',
-            'api::organizer.organizer.update',
-            'api::geo.geo.search',
-            'api::geo.geo.reverse',
-            'plugin::upload.content-api.upload',
-          ]
-        : undefined,
+    permissions: type === 'custom' ? permissions ?? CLIENT_TOKEN_PERMISSIONS : undefined,
     lifespan: null,
   });
 

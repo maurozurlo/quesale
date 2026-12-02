@@ -1,16 +1,8 @@
 'use strict';
 
-const { errors } = require('@strapi/utils');
+const { requireClerkId } = require('../../../utils/users');
 
 const service = () => strapi.service('api::organizer.organizer');
-
-const requireClerkId = (clerkId) => {
-  if (typeof clerkId !== 'string' || !clerkId) {
-    throw new errors.ValidationError('clerkId is required');
-  }
-
-  return clerkId;
-};
 
 module.exports = {
   /**

@@ -33,6 +33,7 @@ export const canOrganize = (role: EventRole | null | undefined) =>
   role === "organizer" || role === "both";
 
 export type EventSummary = Entry & {
+  documentId: string;
   title: string;
   slug: string;
   date: string | null;

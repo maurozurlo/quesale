@@ -1,18 +1,21 @@
 import type {Metadata} from "next";
+import {auth} from "@clerk/nextjs/server";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 
 import "@/styles/event.scss";
 
+import AttendButton from "@/components/AttendButton";
 import {placeLabel} from "@/components/EventPlace";
 import Icon from "@/components/Icon";
 import PillContainer from "@/components/PillContainer";
-import {formatLongDate, getDay, getMonth} from "@/lib/date";
+import {formatLongDate, getDay, getMonth, hasStarted} from "@/lib/date";
 import {distanceTo, formatDistance} from "@/lib/geo";
 import {getUserLocation} from "@/lib/location";
 import {parseMarkdown} from "@/lib/markdown";
 import {getCurrentProfile} from "@/lib/profile";
 import {getEventBySlug, mediaUrl} from "@/lib/strapi";
+import {type ViewerState, getViewerState} from "@/lib/strapi-server";
 
 type Props = {params: Promise<{slug: string}>};
 
@@ -29,7 +32,12 @@ export default async function EventPage({params}: Props) {
 
   if (!event) notFound();
 
-  const [viewer, userLocation] = await Promise.all([getCurrentProfile(), getUserLocation()]);
+  const {userId} = await auth();
+  const [viewer, userLocation, viewerState] = await Promise.all([
+    getCurrentProfile(),
+    getUserLocation(),
+    userId ? loadViewerState(userId, event.documentId) : null,
+  ]);
   const {
     poster,
     title,
@@ -49,6 +57,9 @@ export default async function EventPage({params}: Props) {
   const place = placeLabel(event);
   const km = distanceTo(userLocation, event);
   const isOrganizer = Boolean(viewer && organizer && viewer.documentId === organizer.documentId);
+  const isOver = hasStarted(date);
+  // Signed in but the state couldn't load: show nothing rather than a button that may lie.
+  const canAttend = !isOrganizer && !canceled && !isOver && (!userId || viewerState !== null);
 
   return (
     <div className="container">
@@ -147,16 +158,28 @@ export default async function EventPage({params}: Props) {
           </div>
 
           <div className="mt-4 mb-2">
-            <h6 className="title is-6 mb-2">Participantes</h6>
-            <div className="content">
-              <ul>
-                {participants?.map((participant) => (
-                  <li key={participant.id}>
-                    <Link href={`/usuarios/${participant.username}`}>{participant.username}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <h6 className="title is-6 mb-2">
+              {isOver ? "Fueron" : "Van"}
+              {participants.length > 0 && ` (${participants.length})`}
+            </h6>
+            {canAttend && (
+              <AttendButton documentId={event.documentId} going={viewerState?.going ?? null} />
+            )}
+            {participants.length > 0 ? (
+              <div className="content">
+                <ul>
+                  {participants.map((participant) => (
+                    <li key={participant.id}>
+                      <Link href={`/usuarios/${participant.username}`}>{participant.username}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="has-text-grey">
+                {isOver ? "Nadie se anotó." : "Todavía nadie dijo que va."}
+              </p>
+            )}
           </div>
         </div>
         <div className="column card ml-4">
@@ -166,4 +189,15 @@ export default async function EventPage({params}: Props) {
       </div>
     </div>
   );
+}
+
+/** The signed-in user's attendance. Strapi trouble shouldn't take the event page down. */
+async function loadViewerState(clerkId: string, documentId: string): Promise<ViewerState | null> {
+  try {
+    return await getViewerState(clerkId, documentId);
+  } catch (error) {
+    console.error("Could not load the attendance state", error);
+
+    return null;
+  }
 }
