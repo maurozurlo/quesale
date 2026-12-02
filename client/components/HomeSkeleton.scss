@@ -1,0 +1,47 @@
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+// A grey block with a soft shimmer, standing in for content that's still loading. The
+// sizes match what they stand in for: a text line, a card title, a category pill.
+.skeleton {
+  display: block;
+  border-radius: var(--border-radius-sm);
+  background: linear-gradient(90deg, #ececec 25%, #f6f6f6 50%, #ececec 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  // One line of 14px text (line height ~22px).
+  &.is-line {
+    height: 14px;
+    margin: 4px 0;
+  }
+
+  // A card title (24px, line height 1).
+  &.is-title {
+    height: 24px;
+    margin: 2px 0;
+  }
+
+  &.is-pill {
+    display: inline-block;
+    height: 28px;
+    border-radius: var(--border-radius);
+  }
+}
+
+.skeleton-pills {
+  display: flex;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-1);
+}

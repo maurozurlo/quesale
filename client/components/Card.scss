@@ -4,14 +4,29 @@
   display: flex;
   flex-direction: column;
 
-  &.isSmall {
+  // The poster's space is reserved before the image loads. Whole posters on the home grid
+  // (letterboxed on a soft background); cropped to fill on the small cards.
+  .poster-frame {
+    height: 300px;
+    margin-bottom: var(--spacing-3);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--soft-background);
+
     img {
-      height: 200px;
-      object-fit: cover;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
   }
-  img {
-    margin-bottom: var(--spacing-3);
+
+  &.isSmall .poster-frame {
+    height: 200px;
+
+    img {
+      object-fit: cover;
+    }
   }
 
   h3 {

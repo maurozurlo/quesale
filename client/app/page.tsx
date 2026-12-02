@@ -1,11 +1,13 @@
 import Link from "next/link";
 import classNames from "classnames";
+import {Suspense} from "react";
 
 import "@/styles/home.scss";
 
 import type {UserLocation} from "@/lib/geo";
 
 import CategoryFilter from "@/components/CategoryFilter";
+import HomeSkeleton from "@/components/HomeSkeleton";
 import LocationPicker from "@/components/LocationPicker";
 import Pagination from "@/components/Pagination";
 import ResponsiveGrid from "@/components/ResponsiveGrid";
@@ -28,11 +30,13 @@ const TABS = [
   {key: "cerca", label: "Cerca tuyo"},
 ] as const;
 
+/**
+ * The toolbar only needs the URL and the location cookie, so it renders right away. The
+ * categories and events come from Strapi, so they stream in behind a skeleton.
+ */
 export default async function HomePage({searchParams}: Props) {
-  const search = readHomeSearch(await searchParams);
-  const [location, categories] = await Promise.all([getUserLocation(), getCategories()]);
-  const {events, page, pageCount, total} = await loadEvents(search, location);
-  const isFiltered = Boolean(search.q || search.categoria);
+  const [params, location] = await Promise.all([searchParams, getUserLocation()]);
+  const search = readHomeSearch(params);
 
   return (
     <>
@@ -49,6 +53,39 @@ export default async function HomePage({searchParams}: Props) {
         <LocationPicker location={location} />
       </div>
 
+      {search.orden === "cerca" && !location && (
+        <p className="mt-4 has-text-grey">
+          Contanos por dónde andás y te mostramos primero lo que sale cerca.
+        </p>
+      )}
+
+      {/* Keyed by the search, so changing tab, category, search or page shows the skeleton. */}
+      <Suspense
+        key={JSON.stringify(search)}
+        fallback={<HomeSkeleton withSummary={Boolean(search.q)} />}
+      >
+        <HomeResults location={location} search={search} />
+      </Suspense>
+    </>
+  );
+}
+
+/** The category filter, the search summary and one page of events. */
+async function HomeResults({
+  search,
+  location,
+}: {
+  search: HomeSearch;
+  location: UserLocation | null;
+}) {
+  const [categories, {events, page, pageCount, total}] = await Promise.all([
+    getCategories(),
+    loadEvents(search, location),
+  ]);
+  const isFiltered = Boolean(search.q || search.categoria);
+
+  return (
+    <>
       <CategoryFilter categories={categories} search={search} />
 
       {search.q && (
@@ -57,12 +94,6 @@ export default async function HomePage({searchParams}: Props) {
           para <strong>«{search.q}»</strong>
           {search.categoria && ` en ${search.categoria}`}.{" "}
           <Link href={homeHref(search, {q: ""})}>Borrar búsqueda</Link>
-        </p>
-      )}
-
-      {search.orden === "cerca" && !location && (
-        <p className="mt-4 has-text-grey">
-          Contanos por dónde andás y te mostramos primero lo que sale cerca.
         </p>
       )}
 

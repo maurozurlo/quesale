@@ -25,7 +25,12 @@ export default function Card({event, isSmall = false, as: Tag = "li", from}: Pro
 
   return (
     <Tag className={classNames("card", {isSmall})}>
-      {coverImage && <img alt={title} src={coverImage} />}
+      {coverImage && (
+        // A fixed-size frame, so the card doesn't change size when the image arrives.
+        <div className="poster-frame">
+          <img alt={title} src={coverImage} />
+        </div>
+      )}
 
       {date && <div className="date">{formatDate(new Date(date))}</div>}
       {canceled && <span className="tag is-danger is-light mb-1">Suspendido</span>}
