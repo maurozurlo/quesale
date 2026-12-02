@@ -28,9 +28,9 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
           signUpUrl="/registro"
         >
           <Navbar />
-          <section className="section">{children}</section>
+          <section className="section site-main">{children}</section>
 
-          <footer className="footer">
+          <footer className="footer py-3">
             <div className="content has-text-centered">
               <p>
                 <strong>Hecho con 🩸😓😢</strong> <br />
