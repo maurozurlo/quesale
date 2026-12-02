@@ -10,6 +10,10 @@ const SAN_TELMO = { latitude: -34.6170412, longitude: -58.3725634, area: 'San Te
 const PALERMO = { latitude: -34.5889321, longitude: -58.4306547, area: 'Palermo' };
 const ALMAGRO = { latitude: -34.6046123, longitude: -58.4201987, area: 'Almagro' };
 
+// The areas the geocoder searches, in order (src/utils/geocoder.js).
+const CABA_VIEWBOX = '-58.54,-34.52,-58.33,-34.71';
+const GBA_VIEWBOX = '-58.80,-34.35,-58.15,-34.95';
+
 let app;
 let http;
 let fetchSpy;
@@ -61,14 +65,26 @@ describe('geocoding when an event is saved', () => {
     });
   });
 
-  it('searches Buenos Aires first, and leaves out the cross streets', async () => {
+  it('searches the city first, and leaves out the cross streets', async () => {
     await createEvent({ location: 'Medrano 672 entre Rivadavia y Perón' });
 
-    const [url] = nominatimCalls(fetchSpy);
+    const urls = nominatimCalls(fetchSpy);
 
-    expect(url.searchParams.get('q')).toBe('Medrano 672');
-    expect(url.searchParams.get('bounded')).toBe('1');
-    expect(url.searchParams.get('countrycodes')).toBe('ar');
+    expect(urls).toHaveLength(1);
+    expect(urls[0].searchParams.get('q')).toBe('Medrano 672');
+    expect(urls[0].searchParams.get('viewbox')).toBe(CABA_VIEWBOX);
+    expect(urls[0].searchParams.get('bounded')).toBe('1');
+    expect(urls[0].searchParams.get('countrycodes')).toBe('ar');
+  });
+
+  it('then searches Greater Buenos Aires, and never the rest of the country', async () => {
+    const event = await createEvent({ location: 'Av. Del congreso 3834' });
+
+    const urls = nominatimCalls(fetchSpy);
+
+    expect(urls.map((url) => url.searchParams.get('viewbox'))).toEqual([CABA_VIEWBOX, GBA_VIEWBOX]);
+    expect(urls.every((url) => url.searchParams.get('bounded') === '1')).toBe(true);
+    expect(await stored(event.documentId)).toMatchObject({ latitude: null, longitude: null, area: null });
   });
 
   it('only looks the address up again when it changes', async () => {

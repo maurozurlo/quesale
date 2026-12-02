@@ -25,8 +25,17 @@ const MAX_QUEUE_MS = 10000;
 const CACHE_LIMIT = 500;
 const MAX_QUERY_LENGTH = 200;
 
-// Greater Buenos Aires: short addresses like "Medrano 672" should resolve here first.
-const BUENOS_AIRES_VIEWBOX = '-58.80,-34.35,-58.15,-34.95';
+/**
+ * Where searches look, in order. The city first: "Medrano 672" is also an address in
+ * Banfield, and Nominatim ranks by importance, not by distance. Then Greater Buenos Aires.
+ * Nothing beyond: this is a site for CABA, and an address that only matches in another
+ * province ("Av. del Congreso 3834" → Jujuy) is a typo or another street, so no pin
+ * beats a wrong one.
+ */
+const SEARCH_AREAS = [
+  '-58.54,-34.52,-58.33,-34.71', // Ciudad Autónoma de Buenos Aires
+  '-58.80,-34.35,-58.15,-34.95', // Greater Buenos Aires
+];
 
 // Most specific first. In CABA, OSM keeps the barrio (San Telmo, Palermo…) in `suburb`.
 const AREA_KEYS = ['suburb', 'neighbourhood', 'quarter', 'city_district', 'town', 'village', 'city'];
@@ -138,8 +147,9 @@ const toPlace = (result) => {
 };
 
 /**
- * Coordinates and barrio for an address or place name, preferring Greater Buenos Aires.
- * Resolves to null when nothing matches or Nominatim can't be reached.
+ * Coordinates and barrio for an address or place name in the city, or else in Greater
+ * Buenos Aires (see SEARCH_AREAS). Resolves to null when nothing matches there or
+ * Nominatim can't be reached.
  */
 async function geocode(address) {
   const query = cleanAddress(address);
@@ -150,12 +160,14 @@ async function geocode(address) {
 
   if (cache.has(key)) return cache.get(key);
 
-  const base = { q: query, limit: '1', countrycodes: 'ar' };
-  let results = await request('/search', { ...base, viewbox: BUENOS_AIRES_VIEWBOX, bounded: '1' });
+  let results = [];
 
-  if (results === undefined) return null; // network trouble: don't cache, try again next time
-  if (!results.length) results = await request('/search', base);
-  if (results === undefined) return null;
+  for (const viewbox of SEARCH_AREAS) {
+    results = await request('/search', { q: query, limit: '1', countrycodes: 'ar', viewbox, bounded: '1' });
+
+    if (results === undefined) return null; // network trouble: don't cache, try again next time
+    if (results.length) break;
+  }
 
   return remember(key, toPlace(results[0]));
 }
