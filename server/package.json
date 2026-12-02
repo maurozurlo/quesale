@@ -10,6 +10,7 @@
     "build": "node scripts/strapi.js build",
     "strapi": "node scripts/strapi.js",
     "token:client": "node scripts/create-client-token.js",
+    "geocode:events": "node scripts/geocode-events.js",
     "test": "jest --runInBand"
   },
   "dependencies": {

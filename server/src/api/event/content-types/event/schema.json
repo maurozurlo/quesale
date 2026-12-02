@@ -33,7 +33,19 @@
       "type": "datetime"
     },
     "location": {
+      "type": "string",
+      "private": true
+    },
+    "area": {
       "type": "string"
+    },
+    "latitude": {
+      "type": "float",
+      "private": true
+    },
+    "longitude": {
+      "type": "float",
+      "private": true
     },
     "categories": {
       "type": "relation",
@@ -48,9 +60,6 @@
       "type": "decimal"
     },
     "canceled": {
-      "type": "boolean"
-    },
-    "draft": {
       "type": "boolean"
     },
     "hidden_location": {

@@ -1,0 +1,51 @@
+.event-form {
+  .form-group {
+    align-items: stretch;
+  }
+
+  input[type="datetime-local"],
+  textarea {
+    color: var(--primary-color-text);
+    background-color: var(--primary-color-background);
+    border: 1px solid var(--primary-color-border);
+    border-radius: var(--border-radius-sm);
+    width: 100%;
+    min-height: 32px;
+    padding: var(--spacing-1) var(--spacing-2);
+    font: inherit;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  input:disabled {
+    background-color: var(--soft-background);
+  }
+
+  small {
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  .price-row {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-4);
+
+    input[type="number"] {
+      max-width: 260px;
+    }
+  }
+
+  .canceled-toggle {
+    padding: var(--spacing-3);
+    border: 1px solid var(--primary-color-border);
+    border-radius: var(--border-radius-md);
+  }
+
+  .outline-button {
+    display: inline-flex;
+    align-items: center;
+  }
+}

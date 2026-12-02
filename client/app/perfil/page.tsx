@@ -37,6 +37,7 @@ export default async function ProfilePage() {
           username: profile.username,
           fullname: profile.fullname ?? "",
           age: profile.age?.toString() ?? "",
+          eventRole: profile.eventRole ?? "",
           gender: profile.gender?.documentId ?? "",
           categories: profile.categories.map(({documentId}) => documentId),
           links: profile.links.map(({name, url}) => ({name, url})),

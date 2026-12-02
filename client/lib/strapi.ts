@@ -1,5 +1,7 @@
 import qs from "qs";
 
+import {startOfTodayInBuenosAires} from "./date";
+
 /** Base URL of the Strapi server (../server). Used server-side for data and in the browser for media. */
 export const STRAPI_URL = (process.env.NEXT_PUBLIC_STRAPI_URL ?? "http://127.0.0.1:5000").replace(
   /\/$/,
@@ -24,11 +26,25 @@ export type Category = Entry & {name: string};
 export type Link = Entry & {name: string; url: string};
 export type UserSummary = Entry & {username: string};
 
+/** What a user said they do: "Voy a eventos", "Organizo eventos" or "¡Las dos cosas!". */
+export type EventRole = "attendee" | "organizer" | "both";
+
+export const canOrganize = (role: EventRole | null | undefined) =>
+  role === "organizer" || role === "both";
+
 export type EventSummary = Entry & {
   title: string;
   slug: string;
   date: string | null;
+  /** The address. Null when the organizer keeps it private (`hidden_location`). */
   location: string | null;
+  /** The barrio, from OpenStreetMap. Public even when the address is hidden. */
+  area: string | null;
+  /** Rounded to about 1 km when the address is hidden. Null when not on the map. */
+  latitude: number | null;
+  longitude: number | null;
+  hidden_location: boolean | null;
+  canceled: boolean | null;
   poster: Media;
   categories: Category[];
 };
@@ -44,6 +60,7 @@ export type UserProfile = Entry & {
   username: string;
   fullname: string | null;
   age: number | null;
+  eventRole: EventRole | null;
   gender: (Entry & {name: string}) | null;
   categories: Category[];
   avatar: Media;
@@ -89,8 +106,10 @@ function uniqueDocuments<T extends Entry>(items: T[] | null | undefined): T[] {
 
 const MEDIA_FIELDS = {fields: ["url", "formats"]};
 
+// `location`, `latitude` and `longitude` are private in Strapi: they can't be requested
+// (or filtered on), and Strapi's public-location middleware adds them to every event.
 const EVENT_CARD_QUERY = {
-  fields: ["title", "slug", "date", "location"],
+  fields: ["title", "slug", "date", "area", "hidden_location", "canceled"],
   populate: {
     poster: MEDIA_FIELDS,
     categories: {fields: ["name"]},
@@ -112,6 +131,18 @@ export async function getEvents(
   });
 
   return data;
+}
+
+/** Events from today on (Buenos Aires time) that weren't canceled, soonest first. */
+export async function getUpcomingEvents(limit = 100): Promise<EventSummary[]> {
+  return getEvents({
+    limit,
+    sort: ["date:asc"],
+    filters: {
+      date: {$gte: startOfTodayInBuenosAires()},
+      $or: [{canceled: {$null: true}}, {canceled: {$eq: false}}],
+    },
+  });
 }
 
 export async function getEventBySlug(slug: string): Promise<EventDetail | null> {

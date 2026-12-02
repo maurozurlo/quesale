@@ -14,6 +14,8 @@ const URL_REGEX = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
 const MAX_LINKS = 5;
 const MIN_AGE = 18;
 const MAX_AGE = 120;
+/** "Yo… voy a eventos / organizo eventos / ¡las dos cosas!" */
+const EVENT_ROLES = ['attendee', 'organizer', 'both'];
 
 const POPULATE = {
   avatar: { fields: ['url', 'formats'] },
@@ -46,6 +48,7 @@ const toProfile = (user) => ({
   username: user.username,
   fullname: user.fullname ?? null,
   age: user.age ?? null,
+  eventRole: user.eventRole ?? null,
   gender: user.gender ? { documentId: user.gender.documentId, name: user.gender.name } : null,
   categories: uniqueDocuments(user.categories).map(({ id, documentId, name }) => ({
     id,
@@ -184,6 +187,10 @@ module.exports = ({ strapi }) => {
     } else {
       data.age = age;
     }
+
+    // eventRole
+    if (EVENT_ROLES.includes(input.eventRole)) data.eventRole = input.eventRole;
+    else problems.eventRole = 'Contanos si vas, organizás o las dos cosas';
 
     // gender (optional, by documentId)
     if (input.gender) {

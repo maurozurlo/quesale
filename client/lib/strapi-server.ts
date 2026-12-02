@@ -1,12 +1,13 @@
 import "server-only";
 
-import type {Media} from "./strapi";
+import type {EventRole, Media} from "./strapi";
 
 import {STRAPI_URL} from "./strapi";
 
 /**
- * Calls to Strapi that need the server-side API token (profile sync/update, uploads).
- * Never import this from client components: the token must stay on the server.
+ * Calls to Strapi that need the server-side API token (profiles, organizers' events, place
+ * lookups, uploads). Never import this from client components: the token must stay on the
+ * server.
  */
 
 export type Profile = {
@@ -15,6 +16,7 @@ export type Profile = {
   username: string;
   fullname: string | null;
   age: number | null;
+  eventRole: EventRole | null;
   gender: {documentId: string; name: string} | null;
   categories: {id: number; documentId: string; name: string}[];
   links: {documentId?: string; name: string; url: string}[];
@@ -25,6 +27,7 @@ export type ProfileInput = {
   username: string;
   fullname: string;
   age: number | string;
+  eventRole: EventRole | null;
   gender: string | null;
   categories: string[];
   links: {name: string; url: string}[];
@@ -54,7 +57,7 @@ function apiToken() {
   return token;
 }
 
-async function strapiFetch<T>(path: string, init: RequestInit): Promise<T> {
+async function strapiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${STRAPI_URL}${path}`, {
     ...init,
     cache: "no-store",
@@ -109,6 +112,133 @@ export async function updateProfile(clerkId: string, data: ProfileInput): Promis
 
   return profile;
 }
+
+// ---------------------------------------------------------------------------
+// Organizers' events
+// ---------------------------------------------------------------------------
+
+/** An event as its organizer edits it: the address is included even when hidden. */
+export type EditableEvent = {
+  id: number;
+  documentId: string;
+  slug: string;
+  title: string;
+  description: string;
+  date: string | null;
+  location: string;
+  area: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  hidden_location: boolean;
+  price: number | null;
+  canceled: boolean;
+  categories: {id: number; documentId: string; name: string}[];
+  poster: (Media & {id: number}) | null;
+};
+
+export type EventInput = {
+  title: string;
+  description: string;
+  /** ISO date */
+  date: string | null;
+  location: string;
+  hidden_location: boolean;
+  /** null: not specified; 0: free */
+  price: number | null;
+  categories: string[];
+  poster: number | null;
+  canceled?: boolean;
+};
+
+/**
+ * One of the Clerk user's events, for the edit form. Null when it doesn't exist or
+ * someone else organizes it.
+ */
+export async function getOrganizerEvent(
+  clerkId: string,
+  documentId: string,
+): Promise<EditableEvent | null> {
+  const query = new URLSearchParams({clerkId});
+
+  try {
+    const {data} = await strapiFetch<{data: EditableEvent}>(
+      `/api/organizer/events/${encodeURIComponent(documentId)}?${query}`,
+    );
+
+    return data;
+  } catch (error) {
+    if (error instanceof StrapiError && (error.status === 403 || error.status === 404)) return null;
+    throw error;
+  }
+}
+
+export async function createEvent(clerkId: string, data: EventInput): Promise<EditableEvent> {
+  const {data: event} = await strapiFetch<{data: EditableEvent}>("/api/organizer/events", {
+    method: "POST",
+    ...json({clerkId, data}),
+  });
+
+  return event;
+}
+
+export async function updateEvent(
+  clerkId: string,
+  documentId: string,
+  data: EventInput,
+): Promise<EditableEvent> {
+  const {data: event} = await strapiFetch<{data: EditableEvent}>(
+    `/api/organizer/events/${encodeURIComponent(documentId)}`,
+    {method: "PUT", ...json({clerkId, data})},
+  );
+
+  return event;
+}
+
+// ---------------------------------------------------------------------------
+// Places (OpenStreetMap, through Strapi's rate-limited geocoder)
+// ---------------------------------------------------------------------------
+
+export type Place = {
+  latitude: number;
+  longitude: number;
+  area: string | null;
+  label: string | null;
+};
+
+/** A barrio or address → coordinates. Null when nothing matches. */
+export async function searchPlace(query: string): Promise<Place | null> {
+  try {
+    const {data} = await strapiFetch<{data: Place}>(
+      `/api/geo/search?${new URLSearchParams({q: query})}`,
+    );
+
+    return data;
+  } catch (error) {
+    if (error instanceof StrapiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** The barrio at a point. Null when unknown. */
+export async function reversePlace(
+  latitude: number,
+  longitude: number,
+): Promise<Pick<Place, "area" | "label"> | null> {
+  try {
+    const {data} = await strapiFetch<{data: Pick<Place, "area" | "label">}>(
+      `/api/geo/reverse?${new URLSearchParams({lat: String(latitude), lng: String(longitude)})}`,
+    );
+
+    return data;
+  } catch (error) {
+    if (error instanceof StrapiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Uploads
+// ---------------------------------------------------------------------------
 
 /** Upload one file to Strapi's media library. */
 export async function uploadFile(file: File): Promise<{id: number; url: string}> {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useState, useTransition} from "react";
 
-import type {Option} from "@/lib/strapi";
+import {type EventRole, type Option, canOrganize} from "@/lib/strapi";
 
 import {saveProfile} from "@/app/perfil/actions";
 import {
@@ -15,6 +15,7 @@ import {
   validate,
 } from "@/lib/validators";
 
+import EventRolePicker from "./EventRolePicker";
 import FieldErrors from "./FieldErrors";
 import ImageUploading from "./ImageUploading";
 import UserLinksEditor, {type UserLink} from "./UserLinksEditor";
@@ -23,6 +24,7 @@ type FormValues = {
   username: string;
   fullname: string;
   age: string;
+  eventRole: EventRole | "";
   gender: string;
   categories: string[];
   links: UserLink[];
@@ -30,7 +32,8 @@ type FormValues = {
   avatarUrl: string | null;
 };
 
-type Field = "username" | "fullname" | "age" | "gender" | "categories" | "links" | "avatar";
+type Field =
+  "username" | "fullname" | "age" | "eventRole" | "gender" | "categories" | "links" | "avatar";
 type Errors = Partial<Record<Field, string[]>>;
 
 type Props = {
@@ -66,6 +69,7 @@ export default function ProfileForm({initial, genders, categories}: Props) {
       username: validate(values.username.trim(), [usernameRule]),
       fullname: validate(values.fullname, [empty]),
       age: validate(values.age, [empty, numberHigherThan(18)]),
+      eventRole: values.eventRole ? [] : ["Contanos si vas, organizás o las dos cosas"],
       categories: validate(values.categories, [oneOptionSelected]),
     };
 
@@ -77,6 +81,7 @@ export default function ProfileForm({initial, genders, categories}: Props) {
         username: values.username.trim(),
         fullname: values.fullname.trim(),
         age: values.age,
+        eventRole: values.eventRole || null,
         gender: values.gender || null,
         categories: values.categories,
         links: values.links,
@@ -100,6 +105,14 @@ export default function ProfileForm({initial, genders, categories}: Props) {
 
   return (
     <form noValidate onSubmit={handleSubmit}>
+      <EventRolePicker
+        value={values.eventRole}
+        onChange={(eventRole) => set("eventRole", eventRole)}
+      />
+      <div className="px-6">
+        <FieldErrors errors={errors.eventRole ?? []} />
+      </div>
+
       <div className="columns">
         <div className="column signup-image-container">
           <ImageUploading
@@ -205,9 +218,19 @@ export default function ProfileForm({initial, genders, categories}: Props) {
             <span className={status.type === "success" ? "has-text-success" : "has-text-danger"}>
               {status.message}{" "}
               {status.type === "success" && (
-                <Link className="has-text-link" href={`/usuarios/${values.username}`}>
-                  Ver mi perfil
-                </Link>
+                <>
+                  <Link className="has-text-link" href={`/usuarios/${values.username}`}>
+                    Ver mi perfil
+                  </Link>
+                  {canOrganize(values.eventRole || null) && (
+                    <>
+                      {" · "}
+                      <Link className="has-text-link" href="/eventos/nuevo">
+                        Crear un evento
+                      </Link>
+                    </>
+                  )}
+                </>
               )}
             </span>
           )}

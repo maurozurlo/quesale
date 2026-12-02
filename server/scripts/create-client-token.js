@@ -1,9 +1,10 @@
 'use strict';
 
 /**
- * Create (or rotate) the API token the Next.js client uses to sync and update profiles
- * and upload avatars, and write it to ../client/.env.local as STRAPI_API_TOKEN.
- * The token is never printed.
+ * Create (or rotate) the API token the Next.js client uses to sync and update profiles,
+ * manage organizers' events, look up places and upload images, and write it to
+ * ../client/.env.local as STRAPI_API_TOKEN. The token is never printed.
+ * Rerun it whenever PERMISSIONS changes.
  *
  *   npm run token:client      (from server/, Strapi does not need to be running)
  */
@@ -15,6 +16,11 @@ const TOKEN_NAME = 'Next.js client';
 const PERMISSIONS = [
   'api::profile.profile.sync',
   'api::profile.profile.update',
+  'api::organizer.organizer.findOne',
+  'api::organizer.organizer.create',
+  'api::organizer.organizer.update',
+  'api::geo.geo.search',
+  'api::geo.geo.reverse',
   'plugin::upload.content-api.upload',
 ];
 const ENV_FILE = path.resolve(__dirname, '..', '..', 'client', '.env.local');
@@ -41,7 +47,8 @@ async function main() {
 
     const { accessKey } = await tokens.create({
       name: TOKEN_NAME,
-      description: 'Used by the Next.js server to sync profiles with Clerk and upload avatars.',
+      description:
+        'Used by the Next.js server for Clerk profiles, organizer events, place lookups and uploads.',
       type: 'custom',
       permissions: PERMISSIONS,
       lifespan: null,

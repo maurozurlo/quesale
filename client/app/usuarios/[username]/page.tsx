@@ -7,9 +7,15 @@ import EventList from "@/components/EventList";
 import PillContainer from "@/components/PillContainer";
 import UserLinksViewer from "@/components/UserLinksViewer";
 import {DEFAULT_AVATAR} from "@/constants/user";
-import {getEventsForUser, getUserByUsername, mediaUrl} from "@/lib/strapi";
+import {type EventRole, getEventsForUser, getUserByUsername, mediaUrl} from "@/lib/strapi";
 
 type Props = {params: Promise<{username: string}>};
+
+const ROLE_LABELS: Record<EventRole, string> = {
+  attendee: "Va a eventos",
+  organizer: "Organiza eventos",
+  both: "Va a eventos y organiza",
+};
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
   const {username} = await params;
@@ -26,11 +32,14 @@ export default async function UserPage({params}: Props) {
 
   if (!user) notFound();
 
-  const {avatar, fullname, age, gender, categories, links} = user;
+  const {avatar, fullname, age, gender, categories, links, eventRole} = user;
 
   return (
     <div className="container is-primary-background">
       <h1 className="is-size-2 has-text-weight-semibold">{user.username}</h1>
+      {eventRole && ROLE_LABELS[eventRole] && (
+        <span className="tag is-warning is-light">{ROLE_LABELS[eventRole]}</span>
+      )}
       <div className="columns">
         <div className="column signup-image-container px-4">
           <img

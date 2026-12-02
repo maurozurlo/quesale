@@ -7,7 +7,12 @@ import classNames from "classnames";
 
 import {DEFAULT_AVATAR} from "@/constants/user";
 
-export type MenuUser = {username: string | null; avatarUrl?: string | null};
+export type MenuUser = {
+  username: string | null;
+  avatarUrl?: string | null;
+  /** Said they organize events: show "Crear evento". */
+  canOrganize?: boolean;
+};
 
 /** Avatar dropdown for the signed-in user. */
 export default function UserMenu({user}: {user: MenuUser}) {
@@ -52,6 +57,18 @@ export default function UserMenu({user}: {user: MenuUser}) {
       </div>
       <div className="dropdown-menu" role="menu">
         <div className="dropdown-content">
+          {user.canOrganize && (
+            <>
+              <Link
+                className="dropdown-item has-text-weight-semibold"
+                href="/eventos/nuevo"
+                onClick={close}
+              >
+                Crear evento
+              </Link>
+              <hr className="dropdown-divider" />
+            </>
+          )}
           {user.username && (
             <Link className="dropdown-item" href={`/usuarios/${user.username}`} onClick={close}>
               Ver mi perfil

@@ -12,3 +12,21 @@
   width: 0%;
   transition: width 0.1s linear;
 }
+
+.poster-preview {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--border-radius-md);
+  margin-top: var(--spacing-4);
+
+  &.is-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--soft-background);
+    border: 1px dashed var(--primary-color-border);
+    color: var(--soft-text);
+  }
+}

@@ -28,7 +28,7 @@ module.exports = {
 
   /**
    * Update the profile of a Clerk user.
-   * Body: { clerkId, data: { username, fullname, age, gender, categories, links, avatar } }
+   * Body: { clerkId, data: { username, fullname, age, eventRole, gender, categories, links, avatar } }
    */
   async update(ctx) {
     const { clerkId, data } = ctx.request.body ?? {};

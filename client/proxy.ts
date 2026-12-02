@@ -3,7 +3,7 @@ import {clerkMiddleware} from "@clerk/nextjs/server";
 /**
  * Makes the Clerk session available to pages, layouts and route handlers.
  * Access checks live next to the protected resource (e.g. app/perfil/page.tsx,
- * app/api/avatar/route.ts), as Clerk recommends.
+ * app/api/images/route.ts), as Clerk recommends.
  */
 export default clerkMiddleware();
 

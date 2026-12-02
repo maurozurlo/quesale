@@ -67,6 +67,7 @@ const validData = (overrides = {}) => ({
   username: `perfil_${nextId}`,
   fullname: 'Ana María',
   age: 30,
+  eventRole: 'attendee',
   gender: genders[0].documentId,
   categories: [categories[0].documentId, categories[1].documentId],
   links: [{ name: 'web', url: 'https://example.com' }],
@@ -104,7 +105,18 @@ describe('POST /api/profile/sync', () => {
 
     expect(res.status).toBe(200);
     expect(Object.keys(res.body.data).sort()).toEqual(
-      ['age', 'avatar', 'categories', 'documentId', 'fullname', 'gender', 'id', 'links', 'username'].sort()
+      [
+        'age',
+        'avatar',
+        'categories',
+        'documentId',
+        'eventRole',
+        'fullname',
+        'gender',
+        'id',
+        'links',
+        'username',
+      ].sort()
     );
     // Derived from the (lowercased) email, accents and symbols replaced.
     expect(res.body.data.username).toBe('ana_maria_test');
@@ -187,6 +199,7 @@ describe('PUT /api/profile', () => {
       username: 'ana_maria',
       fullname: 'Ana María',
       age: 30,
+      eventRole: 'attendee',
       gender: { documentId: genders[0].documentId, name: 'Femenino' },
       links: [{ name: 'web', url: 'https://example.com' }],
       avatar: null,
@@ -205,6 +218,7 @@ describe('PUT /api/profile', () => {
       username: 'ocupado',
       fullname: '  ',
       age: 17,
+      eventRole: 'admin',
       gender: 'not-a-gender',
       categories: [],
       links: [{ name: 'x', url: 'javascript:alert(1)' }],
@@ -213,7 +227,7 @@ describe('PUT /api/profile', () => {
 
     expect(res.status).toBe(400);
     expect(Object.keys(res.body.error.details.errors).sort()).toEqual(
-      ['age', 'avatar', 'categories', 'fullname', 'gender', 'links', 'username'].sort()
+      ['age', 'avatar', 'categories', 'eventRole', 'fullname', 'gender', 'links', 'username'].sort()
     );
   });
 
@@ -227,6 +241,25 @@ describe('PUT /api/profile', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.details.errors).toHaveProperty('username');
+  });
+
+  it.each(['attendee', 'organizer', 'both'])('saves "%s" as what the user does', async (eventRole) => {
+    const { clerkId } = await createProfile();
+    const res = await update(clerkId, validData({ eventRole }));
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.eventRole).toBe(eventRole);
+  });
+
+  it('requires saying whether you go to events, organize them or both', async () => {
+    const { profile, clerkId } = await createProfile();
+
+    expect(profile.eventRole).toBeNull();
+
+    const res = await update(clerkId, validData({ eventRole: undefined }));
+
+    expect(res.status).toBe(400);
+    expect(Object.keys(res.body.error.details.errors)).toEqual(['eventRole']);
   });
 
   it('treats usernames as taken regardless of case, except your own', async () => {

@@ -1,0 +1,15 @@
+.home-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--primary-color-background);
+  border-radius: var(--border-radius-md);
+
+  .tabs.is-toggle li.is-active a {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+  }
+}

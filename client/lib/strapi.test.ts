@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {calledUrl, mockFetch} from "@/test/fetch";
 
@@ -7,6 +7,7 @@ import {
   getEventBySlug,
   getEvents,
   getEventsForUser,
+  getUpcomingEvents,
   getUserByUsername,
   mediaUrl,
 } from "./strapi";
@@ -60,10 +61,43 @@ describe("getEvents", () => {
     expect(fetchMock.mock.calls[0][1]).toEqual({cache: "no-store"});
   });
 
+  it("never asks for the private location fields (Strapi adds them itself)", async () => {
+    const fetchMock = mockFetch({data: []});
+
+    await getEvents();
+    const url = calledUrl(fetchMock);
+
+    expect(url).toContain("=area");
+    expect(url).toContain("=hidden_location");
+    expect(url).not.toMatch(/fields\[\d+\]=(location|latitude|longitude)/);
+  });
+
   it("throws on an error response", async () => {
     mockFetch({error: {message: "boom"}}, 500);
 
     await expect(getEvents()).rejects.toThrow(/500/);
+  });
+});
+
+describe("getUpcomingEvents", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("asks for events from today on (Buenos Aires) that weren't canceled, soonest first", async () => {
+    vi.useFakeTimers({toFake: ["Date"]});
+    // 01:30 UTC on 20 July is still 19 July in Buenos Aires.
+    vi.setSystemTime(new Date("2023-07-20T01:30:00.000Z"));
+    const fetchMock = mockFetch({data: []});
+
+    await getUpcomingEvents();
+    const url = calledUrl(fetchMock);
+
+    expect(url).toContain("filters[date][$gte]=2023-07-19T03:00:00.000Z");
+    expect(url).toContain("filters[$or][0][canceled][$null]=true");
+    expect(url).toContain("filters[$or][1][canceled][$eq]=false");
+    expect(url).toContain("sort[0]=date:asc");
+    expect(url).toContain("pagination[pageSize]=100");
   });
 });
 

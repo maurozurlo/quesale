@@ -552,6 +552,7 @@ export interface ApiEventEvent extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
+    area: Schema.Attribute.String;
     canceled: Schema.Attribute.Boolean;
     categories: Schema.Attribute.Relation<
       'oneToMany',
@@ -562,12 +563,13 @@ export interface ApiEventEvent extends Struct.CollectionTypeSchema {
       Schema.Attribute.Private;
     date: Schema.Attribute.DateTime;
     description: Schema.Attribute.RichText;
-    draft: Schema.Attribute.Boolean;
     hidden_location: Schema.Attribute.Boolean;
+    latitude: Schema.Attribute.Float & Schema.Attribute.Private;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::event.event'> &
       Schema.Attribute.Private;
-    location: Schema.Attribute.String;
+    location: Schema.Attribute.String & Schema.Attribute.Private;
+    longitude: Schema.Attribute.Float & Schema.Attribute.Private;
     organizer: Schema.Attribute.Relation<
       'oneToOne',
       'plugin::users-permissions.user'
@@ -1183,6 +1185,7 @@ export interface PluginUsersPermissionsUser
       Schema.Attribute.SetMinMaxLength<{
         minLength: 6;
       }>;
+    eventRole: Schema.Attribute.Enumeration<['attendee', 'organizer', 'both']>;
     fullname: Schema.Attribute.String;
     gender: Schema.Attribute.Relation<'oneToOne', 'api::gender.gender'>;
     links: Schema.Attribute.Relation<'oneToMany', 'api::link.link'>;

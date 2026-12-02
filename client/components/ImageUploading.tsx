@@ -1,6 +1,7 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
+import classNames from "classnames";
 
 import {DEFAULT_AVATAR} from "@/constants/user";
 
@@ -9,28 +10,32 @@ import "./ImageUploading.scss";
 type UploadedFile = {id: number; url: string};
 
 type Props = {
-  /** Current avatar URL, shown until a new image is picked. */
+  /** Current image URL, shown until a new image is picked. */
   initialUrl?: string | null;
-  /** Called after a successful upload with the new Strapi file. */
-  onUploaded: (file: UploadedFile) => void;
+  /** Called after a successful upload with the new Strapi file, or null when removed. */
+  onUploaded: (file: UploadedFile | null) => void;
+  /** A round avatar (default) or a rectangular event poster, which can also be removed. */
+  variant?: "avatar" | "poster";
 };
 
 /**
- * Avatar picker. Uploads through the Next.js `/api/avatar` route (which holds the Strapi
- * token) with a progress bar. On failure the previous avatar is kept.
+ * Image picker. Uploads through the Next.js `/api/images` route (which holds the Strapi
+ * token) with a progress bar. On failure the previous image is kept.
  */
-export default function ImageUploading({initialUrl, onUploaded}: Props) {
-  const savedUrl = initialUrl ?? DEFAULT_AVATAR;
-  const [preview, setPreview] = useState<string>(savedUrl);
+export default function ImageUploading({initialUrl, onUploaded, variant = "avatar"}: Props) {
+  const isPoster = variant === "poster";
+  const savedUrl = initialUrl ?? (isPoster ? null : DEFAULT_AVATAR);
+  const [preview, setPreview] = useState<string | null>(savedUrl);
   const [progress, setProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
 
   // Release object URLs created for previews.
   useEffect(() => {
     return () => {
-      if (preview.startsWith("blob:")) URL.revokeObjectURL(preview);
+      if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
     };
   }, [preview]);
 
@@ -57,7 +62,7 @@ export default function ImageUploading({initialUrl, onUploaded}: Props) {
 
     const xhr = new XMLHttpRequest();
 
-    xhr.open("POST", "/api/avatar", true);
+    xhr.open("POST", "/api/images", true);
 
     xhr.upload.onprogress = (progressEvent) => {
       if (progressEvent.lengthComputable) {
@@ -88,21 +93,39 @@ export default function ImageUploading({initialUrl, onUploaded}: Props) {
     xhr.send(formData);
   };
 
+  const remove = () => {
+    setPreview(null);
+    setError(null);
+    if (inputRef.current) inputRef.current.value = "";
+    onUploaded(null);
+  };
+
   return (
     <>
-      <img alt="" className="avatar" src={preview} />
+      {preview ? (
+        <img alt="" className={isPoster ? "poster-preview" : "avatar"} src={preview} />
+      ) : (
+        <div className="poster-preview is-empty">Sin afiche</div>
+      )}
       <input
         ref={inputRef}
         accept="image/*"
         disabled={isUploading}
-        id="imageInput"
+        id={inputId}
         style={{display: "none"}}
         type="file"
         onChange={handleChange}
       />
-      <label className="outline-button" htmlFor="imageInput">
-        {isUploading ? "Subiendo…" : "Seleccionar Imagen"}
-      </label>
+      <div className={classNames("is-flex is-flex-gap-2", {"mt-3": isPoster})}>
+        <label className="outline-button" htmlFor={inputId}>
+          {isUploading ? "Subiendo…" : isPoster ? "Elegir afiche" : "Seleccionar Imagen"}
+        </label>
+        {isPoster && preview && !isUploading && (
+          <button className="outline-button" type="button" onClick={remove}>
+            Quitar
+          </button>
+        )}
+      </div>
       <div className="progress-bar mt-2">
         <div className="progress-bar-fill" style={{width: `${progress}%`}} />
       </div>

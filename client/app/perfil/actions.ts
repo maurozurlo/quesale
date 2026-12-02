@@ -2,7 +2,11 @@
 
 import {auth} from "@clerk/nextjs/server";
 
+import type {EventRole} from "@/lib/strapi";
+
 import {type ProfileInput, StrapiError, updateProfile} from "@/lib/strapi-server";
+
+const EVENT_ROLES: EventRole[] = ["attendee", "organizer", "both"];
 
 export type SaveProfileResult =
   {ok: true; username: string} | {ok: false; message: string; fieldErrors?: Record<string, string>};
@@ -18,6 +22,7 @@ export async function saveProfile(input: ProfileInput): Promise<SaveProfileResul
       username: String(input.username ?? ""),
       fullname: String(input.fullname ?? ""),
       age: Number(input.age),
+      eventRole: EVENT_ROLES.includes(input.eventRole as EventRole) ? input.eventRole : null,
       gender: input.gender || null,
       categories: Array.isArray(input.categories) ? input.categories.map(String) : [],
       links: Array.isArray(input.links)

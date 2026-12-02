@@ -4,10 +4,14 @@ import {notFound} from "next/navigation";
 
 import "@/styles/event.scss";
 
+import {placeLabel} from "@/components/EventPlace";
 import Icon from "@/components/Icon";
 import PillContainer from "@/components/PillContainer";
 import {formatLongDate, getDay, getMonth} from "@/lib/date";
+import {distanceTo, formatDistance} from "@/lib/geo";
+import {getUserLocation} from "@/lib/location";
 import {parseMarkdown} from "@/lib/markdown";
+import {getCurrentProfile} from "@/lib/profile";
 import {getEventBySlug, mediaUrl} from "@/lib/strapi";
 
 type Props = {params: Promise<{slug: string}>};
@@ -25,13 +29,53 @@ export default async function EventPage({params}: Props) {
 
   if (!event) notFound();
 
-  const {poster, title, location, date, categories, description, price, organizer, participants} =
-    event;
+  const [viewer, userLocation] = await Promise.all([getCurrentProfile(), getUserLocation()]);
+  const {
+    poster,
+    title,
+    slug,
+    location,
+    hidden_location: isHidden,
+    canceled,
+    date,
+    categories,
+    description,
+    price,
+    organizer,
+    participants,
+  } = event;
   const eventDate = date ? new Date(date) : null;
   const coverImage = mediaUrl(poster, "small");
+  const place = placeLabel(event);
+  const km = distanceTo(userLocation, event);
+  const isOrganizer = Boolean(viewer && organizer && viewer.documentId === organizer.documentId);
 
   return (
     <div className="container">
+      {canceled && (
+        <div className="notification is-danger is-light">
+          <strong>Este evento se suspendió.</strong>
+        </div>
+      )}
+
+      {isOrganizer && (
+        <div className="notification is-light organizer-bar">
+          <span>
+            Organizás este evento.
+            {location && event.latitude === null && (
+              <>
+                {" "}
+                <strong>Ojo:</strong> no pudimos ubicar la dirección en el mapa, así que no aparece
+                en «Cerca tuyo». Probá con calle, número y barrio.
+              </>
+            )}
+          </span>
+          <Link className="primary-button" href={`/eventos/${slug}/editar`}>
+            Editar evento
+          </Link>
+        </div>
+      )}
+
       <div className="columns">
         <div className="floating-card column card">
           {coverImage && (
@@ -57,24 +101,33 @@ export default async function EventPage({params}: Props) {
               {eventDate && <p className="date">{formatLongDate(eventDate)}</p>}
 
               <ul className="detail-list">
-                {price !== null && (
+                {price !== null && price !== undefined && (
                   <li>
                     <Icon name="ticket" />
                     <span className="has-text-weight-medium">Entrada</span>
-                    {priceFormat.format(price)}
+                    {Number(price) === 0 ? "Gratis" : priceFormat.format(price)}
                   </li>
                 )}
 
-                {location && (
+                {place && (
                   <li>
                     <Icon name="map" />
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {location}
-                    </a>
+                    <span>
+                      {location && !isHidden ? (
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {location}
+                        </a>
+                      ) : (
+                        place
+                      )}
+                      {km !== null && (
+                        <span className="distance"> · {formatDistance(km, Boolean(isHidden))}</span>
+                      )}
+                    </span>
                   </li>
                 )}
 

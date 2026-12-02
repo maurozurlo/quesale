@@ -1,10 +1,16 @@
 import Link from "next/link";
 
 import EventList from "@/components/EventList";
-import {getEvents} from "@/lib/strapi";
+import LocationPicker from "@/components/LocationPicker";
+import {sortByDistance} from "@/lib/geo";
+import {getUserLocation} from "@/lib/location";
+import {getUpcomingEvents} from "@/lib/strapi";
+
+const SHOWN = 8;
 
 export default async function WelcomePage() {
-  const events = await getEvents({limit: 8, sort: ["date:desc"]});
+  const [location, upcoming] = await Promise.all([getUserLocation(), getUpcomingEvents()]);
+  const events = (location ? sortByDistance(upcoming, location) : upcoming).slice(0, SHOWN);
 
   return (
     <div className="container is-primary-background">
@@ -17,12 +23,17 @@ export default async function WelcomePage() {
       </p>
 
       <div>
-        <h4 className="is-size-4 has-text-weight-semibold">Eventos cerca tuyo</h4>
-        <EventList events={events} orientation="horizontal" />
+        <h4 className="is-size-4 has-text-weight-semibold">
+          {location ? "Eventos cerca tuyo" : "Próximos eventos"}
+        </h4>
+        <div className="my-3">
+          <LocationPicker location={location} />
+        </div>
+        <EventList events={events} from={location} orientation="horizontal" />
       </div>
 
       <div className="container has-text-centered my-4">
-        <Link className="button is-primary is-medium" href="/">
+        <Link className="button is-primary is-medium" href={location ? "/?orden=cerca" : "/"}>
           Ver todos los eventos
         </Link>
       </div>

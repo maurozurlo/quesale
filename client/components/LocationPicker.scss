@@ -1,0 +1,58 @@
+.location-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+
+  &.is-editing {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-1);
+  }
+
+  svg {
+    width: 16px;
+    fill: var(--secondary-color);
+    flex-shrink: 0;
+  }
+
+  .location-picker-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-2);
+  }
+
+  .location-search {
+    display: flex;
+    align-items: center;
+
+    input {
+      width: 220px;
+      height: 32px;
+    }
+
+    .primary-button {
+      border-radius: 0 var(--border-radius-sm) var(--border-radius-sm) 0;
+    }
+  }
+
+  .outline-button {
+    background: var(--primary-color-background);
+  }
+}
+
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: var(--primary-color);
+  text-decoration: underline;
+  font: inherit;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}

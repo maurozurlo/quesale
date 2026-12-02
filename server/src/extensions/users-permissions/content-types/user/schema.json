@@ -99,6 +99,14 @@
     "fullname": {
       "type": "string"
     },
+    "eventRole": {
+      "type": "enumeration",
+      "enum": [
+        "attendee",
+        "organizer",
+        "both"
+      ]
+    },
     "clerkId": {
       "type": "string",
       "unique": true,

@@ -2,7 +2,17 @@ import {beforeEach, describe, expect, it, vi} from "vitest";
 
 import {mockFetch} from "@/test/fetch";
 
-import {StrapiError, syncProfile, updateProfile, uploadFile} from "./strapi-server";
+import {
+  StrapiError,
+  createEvent,
+  getOrganizerEvent,
+  reversePlace,
+  searchPlace,
+  syncProfile,
+  updateEvent,
+  updateProfile,
+  uploadFile,
+} from "./strapi-server";
 
 const profile = {id: 1, documentId: "abc", username: "pepe"};
 
@@ -59,6 +69,7 @@ describe("updateProfile", () => {
       username: "pepe",
       fullname: "Pepe",
       age: 30,
+      eventRole: "both" as const,
       gender: null,
       categories: ["arte"],
       links: [],
@@ -104,5 +115,81 @@ describe("uploadFile", () => {
 
     expect(fetchMock.mock.calls[0][0]).toBe("http://strapi.test/api/upload");
     expect((body.get("files") as File).name).toBe("a.png");
+  });
+});
+
+describe("organizer events", () => {
+  const event = {documentId: "doc_1", slug: "ciclo-eclipse"};
+  const input = {
+    title: "Ciclo Eclipse",
+    description: "",
+    date: "2030-07-20T00:00:00.000Z",
+    location: "Estados Unidos 523",
+    hidden_location: true,
+    price: null,
+    categories: ["musica"],
+    poster: null,
+  };
+
+  it("gets one of the user's events with the token", async () => {
+    const fetchMock = mockFetch({data: event});
+
+    expect(await getOrganizerEvent("user_1", "doc_1")).toEqual(event);
+
+    const [url, init] = fetchMock.mock.calls[0];
+
+    expect(url).toBe("http://strapi.test/api/organizer/events/doc_1?clerkId=user_1");
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-token");
+  });
+
+  it.each([403, 404])("returns null when Strapi answers %s", async (status) => {
+    mockFetch({error: {status}}, status);
+
+    expect(await getOrganizerEvent("user_1", "doc_1")).toBeNull();
+  });
+
+  it("creates and updates events", async () => {
+    const fetchMock = mockFetch({data: event});
+
+    await createEvent("user_1", input);
+    await updateEvent("user_1", "doc_1", {...input, canceled: true});
+
+    expect(fetchMock.mock.calls[0][0]).toBe("http://strapi.test/api/organizer/events");
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("POST");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+      clerkId: "user_1",
+      data: input,
+    });
+    expect(fetchMock.mock.calls[1][0]).toBe("http://strapi.test/api/organizer/events/doc_1");
+    expect(fetchMock.mock.calls[1][1]?.method).toBe("PUT");
+  });
+});
+
+describe("places", () => {
+  const palermo = {latitude: -34.589, longitude: -58.431, area: "Palermo", label: "Palermo"};
+
+  it("searches a barrio or address", async () => {
+    const fetchMock = mockFetch({data: palermo});
+
+    expect(await searchPlace("Plaza Serrano")).toEqual(palermo);
+    expect(fetchMock.mock.calls[0][0]).toBe("http://strapi.test/api/geo/search?q=Plaza+Serrano");
+  });
+
+  it("names the barrio at a point", async () => {
+    const fetchMock = mockFetch({data: {area: "Palermo", label: "Palermo"}});
+
+    expect(await reversePlace(-34.589, -58.431)).toEqual({area: "Palermo", label: "Palermo"});
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://strapi.test/api/geo/reverse?lat=-34.589&lng=-58.431",
+    );
+  });
+
+  it("returns null when nothing is found, and throws on other errors", async () => {
+    mockFetch({error: {status: 404}}, 404);
+    expect(await searchPlace("Atlántida")).toBeNull();
+    expect(await reversePlace(0, 0)).toBeNull();
+
+    mockFetch({error: {status: 500}}, 500);
+    await expect(searchPlace("Palermo")).rejects.toThrow(StrapiError);
   });
 });

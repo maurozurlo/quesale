@@ -1,0 +1,64 @@
+.event-role-picker {
+  border: 0;
+  padding: var(--spacing-4) var(--spacing-6) 0;
+  margin: 0;
+
+  legend {
+    font-size: 1.5em;
+    font-weight: 600;
+    margin-bottom: var(--spacing-3);
+  }
+}
+
+.event-role-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--spacing-3);
+}
+
+.event-role-option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-4);
+  border: 1px solid var(--primary-color-border);
+  border-radius: var(--border-radius-md);
+  cursor: pointer;
+  line-height: 1.3;
+  transition: all 0.15s ease;
+
+  // The whole card is the control; keep the radio for keyboard and screen readers.
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .event-role-title {
+    font-size: 1.15em;
+  }
+
+  small {
+    font-weight: 400;
+    color: var(--soft-text);
+  }
+
+  &:hover {
+    border-color: var(--secondary-color);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--secondary-color);
+    outline-offset: 2px;
+  }
+
+  &.is-selected {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+    color: var(--secondary-color-text);
+
+    small {
+      color: rgba(255, 255, 255, 0.8);
+    }
+  }
+}

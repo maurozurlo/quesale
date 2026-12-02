@@ -66,3 +66,16 @@
     }
   }
 }
+
+.organizer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+
+  .primary-button {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+}

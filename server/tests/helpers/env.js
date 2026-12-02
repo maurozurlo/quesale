@@ -11,4 +11,7 @@ Object.assign(process.env, {
   DATABASE_CLIENT: 'sqlite',
   STRAPI_TELEMETRY_DISABLED: 'true',
   STRAPI_DISABLE_UPDATE_NOTIFICATION: 'true',
+  // Never reach the real Nominatim: tests stub `fetch` for it (see tests/helpers/nominatim.js).
+  NOMINATIM_URL: 'http://nominatim.test',
+  NOMINATIM_MIN_INTERVAL_MS: '0',
 });

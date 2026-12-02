@@ -1,6 +1,14 @@
 import {afterAll, beforeAll, describe, expect, it} from "vitest";
 
-import {formatDate, formatLongDate, getDay, getMonth} from "./date";
+import {
+  formatDate,
+  formatLongDate,
+  fromDateTimeLocal,
+  getDay,
+  getMonth,
+  startOfTodayInBuenosAires,
+  toDateTimeLocal,
+} from "./date";
 
 // Run in a zone far from Buenos Aires to prove the output doesn't depend on the server's.
 const originalTz = process.env.TZ;
@@ -44,5 +52,38 @@ describe("formatLongDate", () => {
     expect(formatted).toContain("miércoles");
     expect(formatted).toContain("19 de julio");
     expect(formatted).toMatch(/09:00/);
+  });
+});
+
+describe("datetime-local values", () => {
+  it("reads the form value as Buenos Aires time", () => {
+    expect(fromDateTimeLocal("2023-07-19T21:00")).toBe("2023-07-20T00:00:00.000Z");
+    expect(fromDateTimeLocal("2023-07-19T21:00:00")).toBe("2023-07-20T00:00:00.000Z");
+  });
+
+  it("writes the form value in Buenos Aires time", () => {
+    expect(toDateTimeLocal("2023-07-20T00:00:00.000Z")).toBe("2023-07-19T21:00");
+    expect(toDateTimeLocal(null)).toBe("");
+    expect(toDateTimeLocal("not a date")).toBe("");
+  });
+
+  it("round-trips", () => {
+    expect(toDateTimeLocal(fromDateTimeLocal("2026-12-31T23:45"))).toBe("2026-12-31T23:45");
+  });
+
+  it.each(["", "mañana", "2026-02-31T20:00", "2026-13-01T20:00", "2026-12-05"])(
+    "rejects %j",
+    (value) => {
+      expect(fromDateTimeLocal(value)).toBeNull();
+    },
+  );
+});
+
+describe("startOfTodayInBuenosAires", () => {
+  it("is midnight in Buenos Aires, not in UTC or the server's zone", () => {
+    // 01:30 UTC on the 20th is still the 19th (22:30) in Buenos Aires.
+    expect(startOfTodayInBuenosAires(new Date("2023-07-20T01:30:00.000Z"))).toBe(
+      "2023-07-19T03:00:00.000Z",
+    );
   });
 });

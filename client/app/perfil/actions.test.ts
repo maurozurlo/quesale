@@ -18,6 +18,7 @@ const input = {
   username: "pepe",
   fullname: "Pepe",
   age: "30",
+  eventRole: "organizer" as const,
   gender: "",
   categories: ["arte"],
   links: [{name: "web", url: "https://example.com"}],
@@ -51,11 +52,21 @@ describe("saveProfile", () => {
       username: "pepe",
       fullname: "Pepe",
       age: 30,
+      eventRole: "organizer",
       gender: null,
       categories: ["arte"],
       links: [{name: "web", url: "https://example.com"}],
       avatar: 7,
     });
+  });
+
+  it("drops an unknown event role, so Strapi reports it as missing", async () => {
+    signedInAs("user_1");
+    vi.mocked(updateProfile).mockResolvedValue({username: "pepe"} as never);
+
+    await saveProfile({...input, eventRole: "admin" as never});
+
+    expect(vi.mocked(updateProfile).mock.calls[0][1].eventRole).toBeNull();
   });
 
   it("returns Strapi's field errors", async () => {

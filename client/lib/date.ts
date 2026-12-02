@@ -32,6 +32,7 @@ function zonedParts(date: Date) {
 
   return {
     weekDay: WEEK_DAY_INDEX[parts.weekday],
+    year: Number(parts.year),
     month: Number(parts.month) - 1,
     day: Number(parts.day),
     hours: Number(parts.hour),
@@ -66,4 +67,55 @@ export function formatLongDate(date: Date) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+// ---------------------------------------------------------------------------
+// <input type="datetime-local"> values, which have no time zone: they are read and
+// written as Buenos Aires wall-clock time, whatever the browser's or server's zone.
+// ---------------------------------------------------------------------------
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+/** How far Buenos Aires wall-clock time is from UTC at `date`, in ms (negative: behind). */
+function zoneOffsetMs(date: Date) {
+  const {year, month, day, hours, minutes} = zonedParts(date);
+  const wallClock = Date.UTC(year, month, day, hours, minutes);
+
+  return wallClock - Math.floor(date.getTime() / 60000) * 60000;
+}
+
+/** ISO date → "2026-12-05T21:00" in Buenos Aires time. Empty for no date. */
+export function toDateTimeLocal(value: string | Date | null | undefined): string {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  const {year, month, day, hours, minutes} = zonedParts(date);
+
+  return `${year}-${pad(month + 1)}-${pad(day)}T${pad(hours)}:${pad(minutes)}`;
+}
+
+/** "2026-12-05T21:00" in Buenos Aires time → ISO date (UTC). Null when it isn't a real date. */
+export function fromDateTimeLocal(value: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(value.trim());
+
+  if (!match) return null;
+
+  const [year, month, day, hours, minutes] = match.slice(1).map(Number);
+  const wallClock = Date.UTC(year, month - 1, day, hours, minutes);
+  const date = new Date(wallClock - zoneOffsetMs(new Date(wallClock)));
+
+  // Rejects impossible dates like 31 February, which Date.UTC would roll over.
+  if (toDateTimeLocal(date) !== value.trim().slice(0, 16)) return null;
+
+  return date.toISOString();
+}
+
+/** Midnight at the start of today in Buenos Aires, as an ISO date. */
+export function startOfTodayInBuenosAires(now = new Date()): string {
+  const {year, month, day} = zonedParts(now);
+
+  return fromDateTimeLocal(`${year}-${pad(month + 1)}-${pad(day)}T00:00`)!;
 }

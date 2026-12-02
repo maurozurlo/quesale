@@ -14,6 +14,11 @@ async function createApiToken(app, { type = 'custom', permissions } = {}) {
         ? permissions ?? [
             'api::profile.profile.sync',
             'api::profile.profile.update',
+            'api::organizer.organizer.findOne',
+            'api::organizer.organizer.create',
+            'api::organizer.organizer.update',
+            'api::geo.geo.search',
+            'api::geo.geo.reverse',
             'plugin::upload.content-api.upload',
           ]
         : undefined,

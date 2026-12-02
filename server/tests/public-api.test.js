@@ -45,6 +45,24 @@ describe('Public role lockdown (src/index.js)', () => {
 
     expect(await publicActions(app)).not.toContain('plugin::upload.content-api.upload');
   });
+
+  it('keeps the token-only endpoints, attendance and location requests closed', async () => {
+    const tokenOnly = [
+      'api::profile.profile.update',
+      'api::organizer.organizer.create',
+      'api::geo.geo.search',
+      'api::event-attend.event-attend.find',
+      'api::location-request.location-request.find',
+    ];
+
+    await grantPublic(app, [...tokenOnly, 'api::event.event.find']);
+    await require('../src/index').bootstrap({ strapi: app });
+
+    const actions = await publicActions(app);
+
+    expect(actions.filter((action) => tokenOnly.includes(action))).toEqual([]);
+    expect(actions).toContain('api::event.event.find');
+  });
 });
 
 describe('public user data', () => {

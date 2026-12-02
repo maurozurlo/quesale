@@ -2,7 +2,7 @@ import {auth, currentUser} from "@clerk/nextjs/server";
 import {SignInButton} from "@clerk/nextjs";
 
 import {getCurrentProfile} from "@/lib/profile";
-import {mediaUrl} from "@/lib/strapi";
+import {canOrganize, mediaUrl} from "@/lib/strapi";
 
 import UserMenu, {type MenuUser} from "./UserMenu";
 
@@ -28,7 +28,11 @@ async function getMenuUser(): Promise<MenuUser> {
     const profile = await getCurrentProfile();
 
     if (profile) {
-      return {username: profile.username, avatarUrl: mediaUrl(profile.avatar, "thumbnail")};
+      return {
+        username: profile.username,
+        avatarUrl: mediaUrl(profile.avatar, "thumbnail"),
+        canOrganize: canOrganize(profile.eventRole),
+      };
     }
   } catch (error) {
     // Strapi down or misconfigured: keep the site usable, fall back to Clerk's data.
@@ -37,5 +41,5 @@ async function getMenuUser(): Promise<MenuUser> {
 
   const user = await currentUser();
 
-  return {username: null, avatarUrl: user?.imageUrl ?? null};
+  return {username: null, avatarUrl: user?.imageUrl ?? null, canOrganize: false};
 }
