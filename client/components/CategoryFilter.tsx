@@ -9,14 +9,16 @@ import "./PillContainer.scss";
 type Props = {
   categories: (Option & {id: number})[];
   search: HomeSearch;
+  /** The nav's accessible name, so two category filters on a page can be told apart. */
+  label?: string;
 };
 
 /** "Todas" plus one pill per category. Clicking the active category clears it. */
-export default function CategoryFilter({categories, search}: Props) {
+export default function CategoryFilter({categories, search, label = "Categorías"}: Props) {
   const active = search.categoria.toLocaleLowerCase("es");
 
   return (
-    <nav aria-label="Categorías" className="pill-container category-filter">
+    <nav aria-label={label} className="pill-container category-filter">
       <Pill href={homeHref(search, {categoria: ""})} isActive={!active} label="Todas" />
       {categories.map(({id, documentId, name}) => {
         const isActive = active === name.toLocaleLowerCase("es");

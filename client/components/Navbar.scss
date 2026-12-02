@@ -25,6 +25,7 @@
 }
 
 .nav-search-input {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -67,5 +68,30 @@
         width: 16px;
       }
     }
+  }
+}
+
+/* Category pills under the search box while it has focus. */
+.nav-search-dropdown {
+  position: absolute;
+  top: calc(100% + var(--spacing-1));
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: var(--spacing-3);
+  background: var(--primary-color-background);
+  border: 1px solid var(--primary-color-border);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+
+  .nav-search-dropdown-title {
+    margin-bottom: var(--spacing-2);
+    font-size: 12px;
+    color: var(--soft-text);
+  }
+
+  // The home page spaces its own category filter from the toolbar (styles/home.scss).
+  .category-filter {
+    margin-top: 0;
   }
 }
