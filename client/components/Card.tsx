@@ -27,9 +27,12 @@ export default function Card({event, isSmall = false, as: Tag = "li", from}: Pro
     <Tag className={classNames("card", {isSmall})}>
       {coverImage && (
         // A fixed-size frame, so the card doesn't change size when the image arrives.
-        <div className="poster-frame">
-          <img alt={title} src={coverImage} />
-        </div>
+
+        <Link href={`/eventos/${slug}`}>
+          <div className="poster-frame">
+            <img alt={title} src={coverImage} />
+          </div>
+        </Link>
       )}
 
       {date && <div className="date">{formatDate(new Date(date))}</div>}
