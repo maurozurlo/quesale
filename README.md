@@ -5,8 +5,9 @@ Cultural events in Buenos Aires. One repo, two apps:
 ```
 client/   Next.js 16 (App Router) + Bulma/SCSS, the website
 server/   Strapi 5 (SQLite), the content API and admin panel
-legacy/   the old Astro site, kept for reference only (not installed or run)
 ```
+
+The old Astro site lived in `legacy/` until everything was ported; it's in git history (and at github.com/maurozurlo/quesale-astro).
 
 ## Requirements
 
@@ -34,7 +35,7 @@ Then create the API token the Next server uses to talk to Strapi. This writes `S
 npm --prefix server run token:client
 ```
 
-Rerun it whenever `PERMISSIONS` in `server/scripts/create-client-token.js` changes (it did when organizer events and place lookups were added).
+Rerun it whenever `server/scripts/client-token-permissions.js` changes (it did when attendance and location requests were added). The server tests build their tokens from the same list.
 
 Events are put on the map when they're saved. For events saved before that (or while OpenStreetMap was unreachable), fill in coordinates and barrio once. Set `NOMINATIM_USER_AGENT` (and ideally `NOMINATIM_EMAIL`) in `server/.env` first:
 
@@ -72,11 +73,11 @@ The client renders data pages on request, so `next build` doesn't need Strapi ru
 ```sh
 npm test               # both suites
 npm run test:client    # Vitest, ~1 s
-npm run test:server    # Jest + supertest, ~15 s
+npm run test:server    # Jest + supertest, ~30 s
 ```
 
-- **`client/`: Vitest unit tests next to the code** (`*.test.ts`). They cover validators, Buenos Aires dates (formatting and the event form's date-time input), distances and the saved location, markdown sanitizing, the Strapi query helpers and media URLs, the server-side Strapi client, and the profile, event and location server actions. `fetch`, cookies and Clerk are mocked. Use `npm --prefix client run test:watch` while working.
-- **`server/tests/`: API tests that boot the real Strapi app.** They use a throwaway SQLite file in the system temp folder (`config/env/test/database.js`), never `.tmp/data.db`; the helper refuses to run against anything else. They cover the profile endpoints (creating, linking and validating profiles, token-only access), the organizer and geo endpoints, geocoding on save, hidden addresses staying out of the public event API, and the Public role lockdown, and check that emails are never exposed. Nominatim is stubbed (`tests/helpers/nominatim.js`); tests never reach the real one.
+- **`client/`: Vitest unit tests next to the code** (`*.test.ts`). They cover validators, Buenos Aires dates (formatting and the event form's date-time input), distances and the saved location, markdown sanitizing, the Strapi query helpers (search, category filter, pagination) and media URLs, the home page's URL helpers, the server-side Strapi client, and the profile, event, attendance, location-request and "¿Por dónde andás?" server actions. `fetch`, cookies and Clerk are mocked. Use `npm --prefix client run test:watch` while working.
+- **`server/tests/`: API tests that boot the real Strapi app.** They use a throwaway SQLite file in the system temp folder (`config/env/test/database.js`), never `.tmp/data.db`; the helper refuses to run against anything else. They cover the profile endpoints (creating, linking and validating profiles, token-only access), the organizer, attendance, location-request and geo endpoints, geocoding on save, hidden addresses staying out of the public event API (and reaching only the organizer and approved requesters), participants and requests surviving event edits and publishes, and the Public role lockdown, and check that emails are never exposed. Nominatim is stubbed (`tests/helpers/nominatim.js`); tests never reach the real one.
 - **Neither suite needs Strapi or Next running, or any real keys.**
 
 ## Auth
@@ -87,16 +88,19 @@ Login is handled by [Clerk](https://dashboard.clerk.com): email, Google, Faceboo
 - **First sign-in:** the Next server creates the Strapi profile. An existing Strapi user with the same verified email is linked instead of duplicated.
 - **Editing:** `/perfil` edits your own profile, starting with "Yo… Voy a eventos / Organizo eventos / ¡Las dos cosas!" (`eventRole`). Saves go through a Next server action to Strapi's `PUT /api/profile`, which re-validates everything.
 - **Images:** avatars and event posters go browser → `/api/images` (Next, requires sign-in) → Strapi's upload.
-- **The Strapi API token** (`STRAPI_API_TOKEN`) only exists on the Next server. It can sync/update profiles, create and edit organizers' events, look up places and upload files.
-- **Public role lockdown:** on every boot, Strapi removes these from the Public role (`server/src/index.js`): Strapi's own auth endpoints, anonymous uploads, the token-only profile/organizer/geo endpoints, and attendance and location requests. Emails are private fields.
+- **The Strapi API token** (`STRAPI_API_TOKEN`) only exists on the Next server. It can sync/update profiles, create and edit organizers' events, record attendance and location requests, look up places and upload files.
+- **Public role lockdown:** on every boot, Strapi removes these from the Public role (`server/src/index.js`): Strapi's own auth endpoints, anonymous uploads, the token-only profile/organizer/attendance/geo endpoints, and location requests. Emails are private fields.
 
 ## Events
 
 - **Organizers** ("Organizo eventos" or "¡Las dos cosas!") create events at `/eventos/nuevo` ("Crear evento" in the user menu) and edit their own at `/eventos/[slug]/editar`. The Next server action calls Strapi's token-only `/api/organizer/events`, which validates everything, checks who organizes the event, generates the slug and publishes. Slugs never change, so shared links keep working. Admins can still edit any event in the Strapi admin panel.
-- **What the site lists:** the home page shows upcoming events (from today on, Buenos Aires time) that weren't canceled. Canceled events keep their page, with a notice, and stay in profiles' history.
-- **Hidden addresses:** `location`, `latitude` and `longitude` are private Strapi fields, so the public API can't return, filter or sort on them. A middleware on the public event routes (`server/src/api/event/middlewares/public-location.js`) adds them back: the address and exact coordinates for regular events, and for `hidden_location` events only coordinates rounded to about 1 km. The barrio (`area`) is always public. It also serves only published events, even with `?status=draft`.
+- **What the site lists:** the home page shows upcoming events (from today on, Buenos Aires time) that weren't canceled, soonest first, 24 per page (`?pagina=`). Canceled events keep their page, with a notice, and stay in profiles' history. User pages list the events someone organizes or goes to: upcoming first, then past ones.
+- **Search and filters:** the navbar box searches upcoming events (`/?q=`) by title, description, barrio or category name, never by the private address. Category pills on the home page, cards and event pages filter by category (`/?categoria=Teatro`). Tabs, search, category and page combine in the URL (`client/lib/search-params.ts`).
+- **"Voy":** signed-in users say they're going from the event page. It's stored in the event's `participants` and shown as "Van (N)". The Next server action calls Strapi's token-only `/api/attendance/events/:documentId`, which closes once the event has started or was canceled, and keeps organizers out of their own events. The participant is written to both the draft and the published row (`server/src/api/attendance/services/attendance.js`), so organizer edits and admin publishes keep it, and unpublished admin edits stay unpublished.
+- **Location requests:** on `hidden_location` events, signed-in users can "Pedir la dirección". The organizer approves or rejects each request from the event page (and can change their mind later); approved users and the organizer see the exact address, Maps link and distance there. Requests are `location-request` entries (pending/approved/rejected) reached only through `/api/attendance` and `/api/organizer`; someone who was turned down can't ask again.
+- **Hidden addresses:** `location`, `latitude` and `longitude` are private Strapi fields, so the public API can't return, filter or sort on them. A middleware on the public event routes (`server/src/api/event/middlewares/public-location.js`) adds them back: the address and exact coordinates for regular events, and for `hidden_location` events only coordinates rounded to about 1 km. The barrio (`area`) is always public. It also serves only published events, even with `?status=draft`. The exact address of a hidden event only leaves Strapi through the token-only attendance endpoint, for its organizer and approved requesters.
 - **Map and distance:** when an event's address is saved (from the site or the admin panel), Strapi looks up its coordinates and barrio with [Nominatim](https://nominatim.org) (OpenStreetMap), at most one request per second, cached (`server/src/utils/geocoder.js`). A failed lookup never blocks saving; the organizer sees a warning on the event page. Coordinates or a barrio typed by hand in the admin panel are kept.
-- **"Cerca tuyo":** visitors share their device location or type a barrio. Coordinates are rounded to about 100 m and kept only in a cookie on their browser (`qs-ubicacion`), never in Strapi. The home page's "Cerca tuyo" tab and `/welcome` sort by straight-line distance, and cards show how far each event is.
+- **"Cerca tuyo":** visitors share their device location or type a barrio. Coordinates are rounded to about 100 m and kept only in a cookie on their browser (`qs-ubicacion`), never in Strapi. The home page's "Cerca tuyo" tab and `/welcome` sort by straight-line distance, and cards show how far each event is. Strapi can't sort by distance, so "Cerca tuyo" pages through the nearest of the next 100 matching events.
 - **Before going live:** Clerk development keys use Clerk's shared Google/Facebook credentials. Production needs your own OAuth apps; Clerk's dashboard walks you through it.
 
 ## Notes
