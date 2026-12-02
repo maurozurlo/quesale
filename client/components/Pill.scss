@@ -4,6 +4,16 @@
   white-space: nowrap;
   border-radius: var(--border-radius);
   border: 1px solid #d9d9d9;
+  color: inherit;
+
+  &:is(a):hover {
+    filter: brightness(0.95);
+  }
+
+  &.is-active {
+    font-weight: 600;
+    box-shadow: 0 0 0 1px currentColor;
+  }
 
   &.magenta {
     color: #c41d7f;

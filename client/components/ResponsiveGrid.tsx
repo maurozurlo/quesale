@@ -8,10 +8,15 @@ type Props = {
   events: EventSummary[];
   /** The visitor's location, to show how far each event is. */
   from?: Coordinates | null;
+  emptyMessage?: string;
 };
 
-export default function ResponsiveGrid({events, from}: Props) {
-  if (!events.length) return <p className="mt-4">No hay eventos próximos por ahora.</p>;
+export default function ResponsiveGrid({
+  events,
+  from,
+  emptyMessage = "No hay eventos próximos por ahora.",
+}: Props) {
+  if (!events.length) return <p className="mt-4">{emptyMessage}</p>;
 
   return (
     <ul className="image-gallery mt-4">

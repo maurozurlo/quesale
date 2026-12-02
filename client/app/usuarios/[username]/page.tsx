@@ -25,9 +25,10 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 
 export default async function UserPage({params}: Props) {
   const username = decodeURIComponent((await params).username);
-  const [user, events] = await Promise.all([
+  const [user, upcoming, past] = await Promise.all([
     getUserByUsername(username),
-    getEventsForUser(username),
+    getEventsForUser(username, "upcoming", 20),
+    getEventsForUser(username, "past", 10),
   ]);
 
   if (!user) notFound();
@@ -87,9 +88,16 @@ export default async function UserPage({params}: Props) {
       </div>
 
       <div>
-        <h4 className="is-size-4 has-text-weight-semibold">Ultimos Eventos donde participo</h4>
-        <EventList events={events} />
+        <h4 className="is-size-4 has-text-weight-semibold">Próximos eventos</h4>
+        <EventList emptyMessage="No tiene eventos próximos." events={upcoming} />
       </div>
+
+      {past.length > 0 && (
+        <div className="mt-5">
+          <h4 className="is-size-4 has-text-weight-semibold">Eventos pasados</h4>
+          <EventList events={past} />
+        </div>
+      )}
     </div>
   );
 }

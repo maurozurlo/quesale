@@ -33,7 +33,7 @@ export default function Card({event, isSmall = false, as: Tag = "li", from}: Pro
         <Link href={`/eventos/${slug}`}>{title}</Link>
       </h3>
       <EventPlace event={event} from={from} />
-      <PillContainer categories={categories} />
+      <PillContainer linked categories={categories} />
     </Tag>
   );
 }

@@ -90,6 +90,10 @@ async function strapiGet<T>(path: string, query?: object): Promise<T> {
 
 type Collection<T> = {data: T[]};
 
+type Paginated<T> = Collection<T> & {
+  meta?: {pagination?: {page: number; pageSize: number; pageCount: number; total: number}};
+};
+
 /**
  * `/api/users` (users-permissions) returns both the draft and the published row of
  * draft-and-publish relations (categories, links…). Keep one entry per document,
@@ -137,16 +141,72 @@ export async function getEvents(
   return data;
 }
 
-/** Events from today on (Buenos Aires time) that weren't canceled, soonest first. */
-export async function getUpcomingEvents(limit = 100): Promise<EventSummary[]> {
-  return getEvents({
-    limit,
+/** What visitors can narrow the event list down with. */
+export type EventSearch = {
+  /** Free text: title, description, barrio or category name. */
+  q?: string | null;
+  /** A category name, matched case-insensitively. */
+  category?: string | null;
+};
+
+/**
+ * Events from today on (Buenos Aires time) that weren't canceled, matching the search.
+ * The address is private, so search can't match (and reveal) hidden addresses.
+ */
+export function upcomingEventFilters({q, category}: EventSearch = {}) {
+  const text = q?.trim();
+  const categoryName = category?.trim();
+  const search: object[] = [];
+
+  if (text) {
+    search.push({
+      $or: [
+        {title: {$containsi: text}},
+        {description: {$containsi: text}},
+        {area: {$containsi: text}},
+        {categories: {name: {$containsi: text}}},
+      ],
+    });
+  }
+  if (categoryName) search.push({categories: {name: {$eqi: categoryName}}});
+
+  return {
+    date: {$gte: startOfTodayInBuenosAires()},
+    $or: [{canceled: {$null: true}}, {canceled: {$eq: false}}],
+    ...(search.length ? {$and: search} : {}),
+  };
+}
+
+/** Upcoming events, soonest first (see `upcomingEventFilters`). */
+export async function getUpcomingEvents(
+  limit = 100,
+  search: EventSearch = {},
+): Promise<EventSummary[]> {
+  return getEvents({limit, sort: ["date:asc"], filters: upcomingEventFilters(search)});
+}
+
+export type EventPage = {events: EventSummary[]; page: number; pageCount: number; total: number};
+
+/** One page of upcoming events, soonest first. */
+export async function findUpcomingEvents({
+  page = 1,
+  pageSize = 24,
+  ...search
+}: EventSearch & {page?: number; pageSize?: number} = {}): Promise<EventPage> {
+  const {data, meta} = await strapiGet<Paginated<EventSummary>>("/api/events", {
+    ...EVENT_CARD_QUERY,
+    filters: upcomingEventFilters(search),
     sort: ["date:asc"],
-    filters: {
-      date: {$gte: startOfTodayInBuenosAires()},
-      $or: [{canceled: {$null: true}}, {canceled: {$eq: false}}],
-    },
+    pagination: {page, pageSize},
   });
+  const pagination = meta?.pagination;
+
+  return {
+    events: data,
+    page: pagination?.page ?? page,
+    pageCount: Math.max(1, pagination?.pageCount ?? 1),
+    total: pagination?.total ?? data.length,
+  };
 }
 
 export async function getEventBySlug(slug: string): Promise<EventDetail | null> {
@@ -163,12 +223,22 @@ export async function getEventBySlug(slug: string): Promise<EventDetail | null> 
   return data[0] ?? null;
 }
 
-/** Events a user organized or took part in. */
-export async function getEventsForUser(username: string, limit = 10): Promise<EventSummary[]> {
+/**
+ * Events a user organizes or goes to (canceled ones included): upcoming ones soonest
+ * first, or past ones latest first.
+ */
+export async function getEventsForUser(
+  username: string,
+  when: "upcoming" | "past",
+  limit = 10,
+): Promise<EventSummary[]> {
+  const today = startOfTodayInBuenosAires();
+
   return getEvents({
     limit,
-    sort: ["date:desc"],
+    sort: [when === "upcoming" ? "date:asc" : "date:desc"],
     filters: {
+      date: when === "upcoming" ? {$gte: today} : {$lt: today},
       $or: [{organizer: {username: {$eq: username}}}, {participants: {username: {$eq: username}}}],
     },
   });
@@ -227,8 +297,9 @@ export async function getGenders(): Promise<Option[]> {
   return data;
 }
 
-export async function getCategories(): Promise<Option[]> {
-  const {data} = await strapiGet<Collection<Option>>("/api/categories", {
+/** Categories by name. `id` picks the pill colour (constants/user.ts). */
+export async function getCategories(): Promise<(Option & {id: number})[]> {
+  const {data} = await strapiGet<Collection<Option & {id: number}>>("/api/categories", {
     fields: ["name"],
     sort: ["name:asc"],
     pagination: {pageSize: 100},

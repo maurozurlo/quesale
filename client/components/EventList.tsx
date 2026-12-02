@@ -14,10 +14,16 @@ type Props = {
   orientation?: "vertical" | "horizontal";
   /** The visitor's location, to show how far each event is. */
   from?: Coordinates | null;
+  emptyMessage?: string;
 };
 
-export default function EventList({events, orientation = "vertical", from}: Props) {
-  if (!events.length) return <p className="my-2">No hay eventos todavía.</p>;
+export default function EventList({
+  events,
+  orientation = "vertical",
+  from,
+  emptyMessage = "No hay eventos todavía.",
+}: Props) {
+  if (!events.length) return <p className="my-2">{emptyMessage}</p>;
 
   if (orientation === "horizontal") {
     return (

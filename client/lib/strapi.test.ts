@@ -4,6 +4,7 @@ import {calledUrl, mockFetch} from "@/test/fetch";
 
 import {
   STRAPI_URL,
+  findUpcomingEvents,
   getEventBySlug,
   getEvents,
   getEventsForUser,
@@ -101,6 +102,71 @@ describe("getUpcomingEvents", () => {
   });
 });
 
+describe("searching upcoming events", () => {
+  it("matches the text in the title, description, barrio or category", async () => {
+    const fetchMock = mockFetch({data: []});
+
+    await getUpcomingEvents(100, {q: "  jazz "});
+    const url = calledUrl(fetchMock);
+
+    expect(url).toContain("filters[$and][0][$or][0][title][$containsi]=jazz");
+    expect(url).toContain("filters[$and][0][$or][1][description][$containsi]=jazz");
+    expect(url).toContain("filters[$and][0][$or][2][area][$containsi]=jazz");
+    expect(url).toContain("filters[$and][0][$or][3][categories][name][$containsi]=jazz");
+    // Still upcoming and not canceled.
+    expect(url).toContain("filters[date][$gte]=");
+    expect(url).toContain("filters[$or][0][canceled][$null]=true");
+    // Never the private address.
+    expect(url).not.toContain("[location]");
+  });
+
+  it("filters by category name", async () => {
+    const fetchMock = mockFetch({data: []});
+
+    await getUpcomingEvents(100, {q: "jazz", category: "Música"});
+    const url = calledUrl(fetchMock);
+
+    expect(url).toContain("filters[$and][1][categories][name][$eqi]=Música");
+  });
+
+  it("adds nothing for an empty search", async () => {
+    const fetchMock = mockFetch({data: []});
+
+    await getUpcomingEvents(100, {q: " ", category: ""});
+
+    expect(calledUrl(fetchMock)).not.toContain("$and");
+  });
+});
+
+describe("findUpcomingEvents", () => {
+  it("asks for one page and returns Strapi's pagination", async () => {
+    const events = [{id: 1, slug: "a"}];
+    const fetchMock = mockFetch({
+      data: events,
+      meta: {pagination: {page: 2, pageSize: 24, pageCount: 3, total: 50}},
+    });
+
+    expect(await findUpcomingEvents({page: 2, pageSize: 24, category: "Teatro"})).toEqual({
+      events,
+      page: 2,
+      pageCount: 3,
+      total: 50,
+    });
+    const url = calledUrl(fetchMock);
+
+    expect(url).toContain("pagination[page]=2");
+    expect(url).toContain("pagination[pageSize]=24");
+    expect(url).toContain("sort[0]=date:asc");
+    expect(url).toContain("filters[$and][0][categories][name][$eqi]=Teatro");
+  });
+
+  it("copes with a response without pagination", async () => {
+    mockFetch({data: []});
+
+    expect(await findUpcomingEvents()).toEqual({events: [], page: 1, pageCount: 1, total: 0});
+  });
+});
+
 describe("getEventBySlug", () => {
   it("filters by slug and populates the detail relations", async () => {
     const fetchMock = mockFetch({data: [{id: 5, slug: "el-circuito"}]});
@@ -121,14 +187,33 @@ describe("getEventBySlug", () => {
 });
 
 describe("getEventsForUser", () => {
-  it("matches events the user organized or took part in", async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("matches events the user organizes or goes to", async () => {
     const fetchMock = mockFetch({data: []});
 
-    await getEventsForUser("pepe");
+    await getEventsForUser("pepe", "upcoming");
     const url = calledUrl(fetchMock);
 
     expect(url).toContain("filters[$or][0][organizer][username][$eq]=pepe");
     expect(url).toContain("filters[$or][1][participants][username][$eq]=pepe");
+  });
+
+  it("lists upcoming events soonest first and past ones latest first", async () => {
+    vi.useFakeTimers({toFake: ["Date"]});
+    vi.setSystemTime(new Date("2023-07-20T15:00:00.000Z"));
+    const fetchMock = mockFetch({data: []});
+
+    await getEventsForUser("pepe", "upcoming");
+    await getEventsForUser("pepe", "past", 5);
+
+    expect(calledUrl(fetchMock, 0)).toContain("filters[date][$gte]=2023-07-20T03:00:00.000Z");
+    expect(calledUrl(fetchMock, 0)).toContain("sort[0]=date:asc");
+    expect(calledUrl(fetchMock, 1)).toContain("filters[date][$lt]=2023-07-20T03:00:00.000Z");
+    expect(calledUrl(fetchMock, 1)).toContain("sort[0]=date:desc");
+    expect(calledUrl(fetchMock, 1)).toContain("pagination[pageSize]=5");
   });
 });
 

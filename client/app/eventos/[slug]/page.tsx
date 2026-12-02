@@ -191,7 +191,7 @@ export default async function EventPage({params}: Props) {
           </div>
           <div className="my-2">
             <h6 className="title is-6 mb-2">Categorias</h6>
-            <PillContainer categories={categories} />
+            <PillContainer linked categories={categories} />
           </div>
 
           <div className="mt-4 mb-2">
