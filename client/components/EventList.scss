@@ -8,3 +8,10 @@
 .event-card {
   min-width: 300px;
 }
+
+// Bulma sizes the figure (64×64) but keeps the poster's own proportions (`height: auto`),
+// so tall posters spill out of it and wide ones shrink to an oval. Crop to fill it instead.
+.list-item-image .image img {
+  height: 100%;
+  object-fit: cover;
+}
